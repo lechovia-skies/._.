@@ -55,6 +55,7 @@ import { WorldFeatures } from './render/world/world-features.ts';
 import { Grass, mapGrassGround } from './render/world/grass.ts';
 import { mapTreeGround, Trees } from './render/world/trees.ts';
 import { Environment } from './render/environment/environment.ts';
+import { densityAtHeight } from './render/environment/height-haze.ts';
 import { createTerrainMaterial, setGroundDetail, setTreeRange } from './render/terrain-material.ts';
 import { TrainingRings } from './render/training-rings.ts';
 import type { GameSession } from './session/game-session.ts';
@@ -262,7 +263,7 @@ export async function startGame(
   const trees = new Trees(mapTreeGround(map, terrain), QUALITY_PRESETS[quality].trees);
   renderer.scene.add(trees.group);
   // Grass (revision 46): tufts round the camera when it is low.
-  const grass = new Grass(mapGrassGround(map, terrain), QUALITY_PRESETS[quality].grass, textures.farm, textures.ground.means[0]);
+  const grass = new Grass(mapGrassGround(map, terrain), QUALITY_PRESETS[quality].grass, textures.ground.means[0]);
   renderer.scene.add(grass.mesh);
   const makeEnvironment = () =>
     new Environment(renderer.scene, renderer.webgl, session.environment, map.seed, {
@@ -1104,7 +1105,8 @@ export async function startGame(
     environment.update(session.hour(), renderer.camera, active ? dt : 0, subject);
     worldFeatures.setNight(environment.night);
     particleFrame.fogColor.copy(environment.fog.color);
-    particleFrame.fogDensity = environment.fog.density;
+    // Smoke and trails mostly hang near the camera's height, where the haze has thinned (revision 50).
+    particleFrame.fogDensity = densityAtHeight(environment.fog.density, renderer.camera.position.y);
     // Free Flight can change the weather, and the wind with it.
     particleFrame.wind = session.wind;
     hud.setNight(environment.night);

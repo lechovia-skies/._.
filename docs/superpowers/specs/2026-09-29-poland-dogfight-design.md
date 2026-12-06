@@ -1,4 +1,4 @@
-# Lechovia Skies — Design Spec (revision 49)
+# Lechovia Skies — Design Spec (revision 50)
 
 - **Date:** 2026-09-29
 - **Status:** Approved.
@@ -185,6 +185,9 @@
     models they sent (§15.4). The six jets drawn in code get engraved panel seams, access hatches and fasteners, a
     shade per panel, grime, soot at the nozzles, a thin clear coat and a pilot with a suit, headrest and visor; the
     owner's two models keep their textures sharp at a slant. Their full detail waits on the original files.
+  - Revision 50 (2026-12-06): the owner found the terrain graphics poor and asked for realistic terrain (§15.4).
+    Farmland is drawn as field systems that never repeat, the colours are natural (the stylized grade of revision 45
+    is gone), forests are natural greens with wandering edges, and the haze thins with height.
 - **Owner:** Hiroto Matsui
 - **Title:** Lechovia Skies (`lechovia-skies`); the working title until revision 19 was Contested Skies.
 
@@ -1681,6 +1684,34 @@ chase views at other distances. There is no free camera.
     instead of a soft blob, shaded in a stylized way (lit tops, cool
     undersides, a smooth step between; the whole cloud's light from top to bottom counts for more than each puff's
     own, so stacked puffs read as one cloud), and mirrored at random so neighbouring puffs differ.
+- **Revision 50, realistic terrain** (the owner: the terrain graphics are poor; make it realistic):
+  - Why it looked poor: one 18 km farmland photo was tiled across the 200 km map (mirrored and mixed with a turned
+    copy), so its fields repeated and its own forests, valleys and villages matched nothing in the game; revision 45
+    had graded every photo 35% more saturated and brighter for a stylized look, and forests took a uniform cartoon
+    green; land classes changed on the 98 m grid of the map, so forest and town edges were blocky; and the haze was as
+    thick at 8 km up as on a valley floor.
+  - Field systems (`render/fields-glsl.ts`, shared by the terrain and the grass): the land is cut into blocks about
+    1.4 km across (Voronoi cells over warped coordinates, so their edges wander), each turned its own way about a
+    regional grain, 62% farmed in narrow strips 14–42 m wide and 140–460 m long (the Polish pattern), the rest in
+    fields 80–240 m wide. Each strip or field grows one of nine crops whose colours follow the old farmland photo
+    (k-means over its fields: muted greens, olives, browns, a few golden stubble fields; two are ploughed soil), a
+    shade apart from its neighbours, with soil and growth patches, drill rows 3 m apart close up, tramlines in large
+    fields and grassy balks between strips. Block edges are farm tracks or hedgerows. As strips shrink below a pixel
+    they go in fours (each group its own crop, a little nearer the mean), and further out each block shows its own
+    mean colour, so far farmland is a mottle rather than shimmer. Close up, the grass and soil ground materials take
+    the field's colour, soil on ploughed strips; the 3-D grass leaves ploughed strips bare and takes the crop's
+    colour. The farmland photo is no longer loaded (and was removed).
+  - Meadows: the land map's second texture (now RGBA) carries a meadow share (meadow and airfield cover), drawn as
+    grass with mown patches rather than crops.
+  - Colours: no grade; forests in two natural dark greens by stand (conifer, broadleaf), textured by the forest
+    photo's canopy; the far tree crowns take the forest's colour; towns a little less bright; the ridge and valley
+    shade ±12% (was ±20%).
+  - Edges: forest and town shares are read from the land map through a gentle warp (about ±25 m), so their edges
+    wander instead of following the grid; water and relief are read true.
+  - Haze (`environment/height-haze.ts`): three.js's fog chunks are replaced so the haze along a line of sight is
+    weighted by the mean density of the air it crosses, thinning by e every 2 km of height; near the ground nothing
+    changes. Inside a cloud the environment passes a negative density and the white-out stays whole. Smoke and
+    trails take the density at the camera's height.
 - **Revision 49, better-looking jets** (the owner: the jets look rough and cheap; they should look like the 3D
   models the owner sent):
   - Why: the owner's two models (Tripo, F-35A- and Su-57-inspired, about 11 MB and 200,000+ triangles each) were cut

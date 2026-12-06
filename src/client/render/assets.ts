@@ -11,7 +11,6 @@ import sandNormalUrl from '../assets/ground/sand-normal.jpg';
 import sandUrl from '../assets/ground/sand.jpg';
 import soilNormalUrl from '../assets/ground/soil-normal.jpg';
 import soilUrl from '../assets/ground/soil.jpg';
-import farmUrl from '../assets/sat-farmland.jpg';
 import forestUrl from '../assets/sat-forest.jpg';
 import mountainUrl from '../assets/sat-mountain.jpg';
 import waterNormalsUrl from '../assets/waternormals.jpg';
@@ -42,7 +41,6 @@ export interface GroundSet {
 
 /** The textures of the scenery: satellite photos for the land from afar, the ground materials close up. */
 export interface SceneryTextures {
-  farm: Texture;
   forest: Texture;
   mountain: Texture;
   ground: GroundSet;
@@ -56,9 +54,9 @@ export async function loadSceneryTextures(progress?: LoadProgress): Promise<Scen
   const loader = new TextureLoader();
   const track = <T>(p: Promise<T>) => (progress ? progress.track(p) : p);
   const load = (url: string) => track(loader.loadAsync(url));
-  const [[farm, forest, mountain, waterNormals], ground] = await Promise.all([Promise.all([farmUrl, forestUrl, mountainUrl, waterNormalsUrl].map(load)), track(loadGroundSet())]);
+  const [[forest, mountain, waterNormals], ground] = await Promise.all([Promise.all([forestUrl, mountainUrl, waterNormalsUrl].map(load)), track(loadGroundSet())]);
   // Real photos are not seamless: mirrored tiling hides the edges.
-  for (const photo of [farm, forest, mountain]) {
+  for (const photo of [forest, mountain]) {
     photo.colorSpace = SRGBColorSpace;
     photo.wrapS = MirroredRepeatWrapping;
     photo.wrapT = MirroredRepeatWrapping;
@@ -67,7 +65,7 @@ export async function loadSceneryTextures(progress?: LoadProgress): Promise<Scen
   waterNormals.colorSpace = NoColorSpace;
   waterNormals.wrapS = RepeatWrapping;
   waterNormals.wrapT = RepeatWrapping;
-  return { farm, forest, mountain, ground, waterNormals };
+  return { forest, mountain, ground, waterNormals };
 }
 
 async function decode(url: string): Promise<HTMLImageElement> {
@@ -125,7 +123,7 @@ async function loadGroundSet(): Promise<GroundSet> {
 
 /** Sharper ground at grazing angles costs texture bandwidth: the graphics preset sets how much. */
 export function setSceneryAnisotropy(textures: SceneryTextures, anisotropy: number): void {
-  for (const t of [textures.farm, textures.forest, textures.mountain, textures.ground.albedo, textures.ground.normal]) {
+  for (const t of [textures.forest, textures.mountain, textures.ground.albedo, textures.ground.normal]) {
     if (t.anisotropy === anisotropy) continue;
     t.anisotropy = anisotropy;
     t.needsUpdate = true;

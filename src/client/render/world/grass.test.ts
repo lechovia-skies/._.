@@ -1,4 +1,4 @@
-import { Texture, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { LandCover } from '../../../shared/map/land-cover.ts';
 import { Grass, GRASS_PATCH_M, type GrassGround, grassAt, tuftsInPatch } from './grass.ts';
@@ -15,7 +15,9 @@ const land = (west: LandCover, east: LandCover, free: (x: number, z: number) => 
 describe('grass (revision 46)', () => {
   it('grows on meadows and fields, not on water, and blends across the edge', () => {
     const g = land('meadow', 'lake');
-    expect(grassAt(g, -500, 0)).toEqual({ chance: 1, farm: 1 });
+    // Meadows are never ploughed (revision 50: only fields count as farmland the shader may leave bare).
+    expect(grassAt(g, -500, 0)).toEqual({ chance: 1, farm: 0 });
+    expect(grassAt(land('field', 'field'), 0, 0)).toEqual({ chance: 1, farm: 1 });
     expect(grassAt(g, 500, 0)).toEqual({ chance: 0, farm: 0 });
     const edge = grassAt(g, -50, 0);
     expect(edge.chance).toBeGreaterThan(0.2);
@@ -35,7 +37,7 @@ describe('grass (revision 46)', () => {
       expect(t.z).toBeGreaterThanOrEqual(5 * GRASS_PATCH_M);
       expect(t.z).toBeLessThan(6 * GRASS_PATCH_M);
       expect(t.y).toBe(50);
-      expect(t.farm).toBe(1);
+      expect(t.farm).toBe(0);
     }
     expect(tuftsInPatch(land('lake', 'lake'), 0, 0, 1.25)).toEqual([]);
   });
@@ -52,7 +54,7 @@ describe('the grass round the camera (revision 46)', () => {
   const meadow = land('meadow', 'meadow');
 
   it('stands within range when low and is gone when flying high', () => {
-    const grass = new Grass(meadow, { radiusM: 40, spacingM: 2 }, new Texture(), new Vector3(0.1, 0.2, 0.05));
+    const grass = new Grass(meadow, { radiusM: 40, spacingM: 2 }, new Vector3(0.1, 0.2, 0.05));
     grass.update(new Vector3(0, 52, 0), 0, Infinity);
     expect(grass.mesh.visible).toBe(true);
     // 7 × 7 patches of 8 × 8 tufts, every one on a meadow.
@@ -64,7 +66,7 @@ describe('the grass round the camera (revision 46)', () => {
   });
 
   it('moves along with the camera, reusing the slots it leaves behind', () => {
-    const grass = new Grass(meadow, { radiusM: 40, spacingM: 2 }, new Texture(), new Vector3(0.1, 0.2, 0.05));
+    const grass = new Grass(meadow, { radiusM: 40, spacingM: 2 }, new Vector3(0.1, 0.2, 0.05));
     grass.update(new Vector3(0, 55, 0), 0, Infinity);
     grass.update(new Vector3(1000, 55, 300), 1, Infinity);
     expect(grass.count).toBe(49 * 64);

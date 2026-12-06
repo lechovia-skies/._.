@@ -42,9 +42,9 @@ describe('the land map (revision 48)', () => {
     const slope = (x: number, z: number) => {
       const i = Math.round(((x + sizeM / 2) / sizeM) * (n - 1));
       const j = Math.round(((z + sizeM / 2) / sizeM) * (n - 1));
-      return [(land.normals[(j * n + i) * 2] - 127.5) / 127.5, (land.normals[(j * n + i) * 2 + 1] - 127.5) / 127.5];
+      return [(land.normals[(j * n + i) * 4] - 127.5) / 127.5, (land.normals[(j * n + i) * 4 + 1] - 127.5) / 127.5];
     };
-    expect(land.normals.length).toBe(n * n * 2);
+    expect(land.normals.length).toBe(n * n * 4);
     // Flat far from the hill; on the hill's east flank the ground falls to the east, so the normal leans east (+x).
     for (const v of slope(2500, 2500)) expect(Math.abs(v)).toBeLessThan(0.02);
     const [nx, nz] = slope(-1600 + 500, 1600);

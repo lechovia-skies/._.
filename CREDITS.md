@@ -6,7 +6,7 @@ Lechovia Skies uses these free-license assets and the owner's own aircraft model
 
 | Asset | Source | Author | License |
 |---|---|---|---|
-| Satellite images `sat-farmland.jpg`, `sat-forest.jpg`, `sat-mountain.jpg` (Sentinel-2 cloudless 2017) | https://s2maps.eu | EOX IT Services GmbH | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Satellite images `sat-forest.jpg`, `sat-mountain.jpg` (Sentinel-2 cloudless 2017; `sat-farmland.jpg` until revision 50) | https://s2maps.eu | EOX IT Services GmbH | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Close-up ground materials `ground/*.jpg` (grass, soil, forest floor, rock, sand, with normal maps), since revision 45; tree crowns seen from above (`canopy`), since revision 48 | Drawn from seeded noise by `tools/make-ground-textures.ts` | Lechovia Skies | The game's own |
 | Water normal map `waternormals.jpg` | https://github.com/mrdoob/three.js (`examples/textures`, r186) | three.js authors | [MIT](https://github.com/mrdoob/three.js/blob/dev/LICENSE) |
 | Aircraft models `models/shade.glb` (F-35A-inspired, flown as the Shade) and `models/prizrak.glb` (Su-57-inspired, flown as the Prizrak), simplified, re-oriented and with resized textures by `tools/prepare-models.ts` | Generated with Tripo (https://www.tripo3d.ai) | Hiroto Matsui (project owner) | The owner's generated models; Tripo's terms of service apply |
@@ -20,5 +20,6 @@ Satellite imagery attribution, as required by CC BY 4.0:
 
 > Sentinel-2 cloudless – https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2017)
 
-The satellite images are unmodified exports of three areas: farmland near Hrubieszów (Lublin Upland), Puszcza Notecka
-forest, and the High Tatras. They are used only as tiled surface textures on the game's fictional map.
+The satellite images are unmodified exports of two areas: Puszcza Notecka forest and the High Tatras (until revision 50
+also farmland near Hrubieszów, Lublin Upland, whose colours the field systems' crops still follow). They are used only
+as tiled surface textures on the game's fictional map.

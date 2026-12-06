@@ -25,7 +25,6 @@ const wmsUrl = (layer: string, b: BBox, size: number) =>
 const SATELLITE_LAYER = 's2cloudless-2017'; // CC BY 4.0 (2018+ editions are NC-SA: do not use)
 
 const sources: { name: string; url: string }[] = [
-  { name: 'sat-farmland.jpg', url: wmsUrl(SATELLITE_LAYER, squareBBox(50.8, 23.7, 9), 2048) },
   { name: 'sat-forest.jpg', url: wmsUrl(SATELLITE_LAYER, squareBBox(52.785, 16.25, 6), 2048) },
   { name: 'sat-mountain.jpg', url: wmsUrl(SATELLITE_LAYER, squareBBox(49.2, 20.05, 7), 2048) },
   { name: 'waternormals.jpg', url: 'https://raw.githubusercontent.com/mrdoob/three.js/r186/examples/textures/waternormals.jpg' },
@@ -55,10 +54,11 @@ for (const s of sources) {
   console.log(`cached ${s.name} (${mb(join(cache, s.name))})`);
 }
 
-for (const name of ['sat-farmland.jpg', 'sat-forest.jpg', 'sat-mountain.jpg', 'waternormals.jpg']) {
+// The farmland photo is gone since revision 50: fields are drawn by the terrain shader (fields-glsl.ts).
+for (const name of ['sat-forest.jpg', 'sat-mountain.jpg', 'waternormals.jpg']) {
   copyFileSync(join(cache, name), join(out, name));
 }
 
-for (const name of ['sat-farmland.jpg', 'sat-forest.jpg', 'sat-mountain.jpg', 'waternormals.jpg']) {
+for (const name of ['sat-forest.jpg', 'sat-mountain.jpg', 'waternormals.jpg']) {
   console.log(`asset ${name}: ${mb(join(out, name))}`);
 }

@@ -1,9 +1,9 @@
 import { type DataArrayTexture, MeshStandardMaterial, type Texture, Vector2, Vector3 } from 'three';
+import { FIELDS_GLSL } from './fields-glsl.ts';
 import { LAND_RELIEF_M_PER_STEP } from './terrain/land-map.ts';
 import type { LandTexture } from './terrain/land-texture.ts';
 
 export interface TerrainTextures {
-  farm: Texture;
   forest: Texture;
   mountain: Texture;
   ground: { albedo: DataArrayTexture; normal: DataArrayTexture; means: Vector3[] };
@@ -57,7 +57,6 @@ export function createTerrainMaterial(t: TerrainTextures, land: LandTexture, det
   material.defines = { CS_GROUND: detail };
   material.userData.csFade = fade;
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.csFarm = { value: t.farm };
     shader.uniforms.csForest = { value: t.forest };
     shader.uniforms.csMountain = { value: t.mountain };
     shader.uniforms.csGround = { value: t.ground.albedo };
@@ -94,7 +93,6 @@ vCsExtra = landExtra;`,
       .replace(
         '#include <common>',
         `#include <common>
-uniform sampler2D csFarm;
 uniform sampler2D csForest;
 uniform sampler2D csMountain;
 uniform highp sampler2DArray csGround;
@@ -131,19 +129,23 @@ vec3 csPhoto(sampler2D tex, vec2 p, float tileM) {
   float m = smoothstep(0.3, 0.7, csNoise(p / 9000.0));
   return mix(texture2D(tex, uvA).rgb, texture2D(tex, uvB).rgb, m);
 }
-// A brighter, more vivid grade of the satellite colours (revision 45): the stylized look.
-vec3 csGrade(vec3 c) {
-  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  c = max(mix(vec3(l), c, 1.35), vec3(0.0));
-  return pow(c, vec3(0.92)) * 1.08;
-}`,
+${FIELDS_GLSL}`,
       )
       .replace(
         '#include <map_fragment>',
         `vec2 csLandXY = vCsWorldXZ * csLandUv.x + csLandUv.y;
 vec4 csLandAt = texture2D(csLand, csLandXY);
-// The ground's slope at every pixel (revision 48): far chunks' own normals smooth the hills away.
-vec2 csSlope = texture2D(csLandN, csLandXY).rg * 2.0 - 1.0;
+// Forest and town edges looked up through a gentle warp (revision 50), so they wander instead of following the 98 m
+// grid of the map; water and relief stay true to the banks.
+vec2 csWarp = 38.0 * (vec2(fNoise(vCsWorldXZ / 150.0), fNoise(vCsWorldXZ / 150.0 + 41.0)) - 0.5) + 16.0 * (vec2(fNoise(vCsWorldXZ / 47.0 + 7.0), fNoise(vCsWorldXZ / 47.0 + 23.0)) - 0.5);
+vec4 csLandEdge = texture2D(csLand, (vCsWorldXZ + csWarp) * csLandUv.x + csLandUv.y);
+csLandAt.gb = csLandEdge.gb;
+// The ground's slope at every pixel (revision 48): far chunks' own normals smooth the hills away. B: meadow share.
+vec4 csLandN4 = texture2D(csLandN, csLandXY);
+vec2 csSlope = csLandN4.rg * 2.0 - 1.0;
+float csMeadow = csLandN4.b;
+// How many metres one pixel covers here: the fields' detail fades as it grows.
+float csPx = max(length(fwidth(vCsWorldXZ)), 0.05);
 csW = vec4(0.0, csLandAt.b, vCsClass.z, vCsClass.w);
 // Far chunks' vertices can disagree with the map: keep the shares adding up to one.
 float csRest = csW.z + csW.w;
@@ -152,14 +154,23 @@ csW.x = max(0.0, 1.0 - csW.y - csW.z - csW.w);
 csX = vec4(csLandAt.r, vCsExtra.y, csLandAt.g, vCsExtra.w);
 // Ridge (+1) or valley (−1): height against the mean round it.
 float csRelief = clamp((csLandAt.a * 255.0 - 128.0) * ${LAND_RELIEF_M_PER_STEP.toFixed(1)} / 140.0, -1.0, 1.0);
-vec3 csColor = csPhoto(csFarm, vCsWorldXZ, 18000.0) * csW.x
-  + csPhoto(csForest, vCsWorldXZ, 12000.0) * csW.y
+// Farmland (revision 50): field systems worked out per pixel (fields-glsl.ts), or meadow grass where the map has
+// grassland; natural colours, no longer the stylized grade of revision 45.
+vec4 csField = fieldColor(vCsWorldXZ, csPx);
+vec3 csMeadowColor = vec3(0.058, 0.094, 0.043) * (0.82 + 0.3 * fNoise(vCsWorldXZ / 37.0) + 0.14 * (fNoise(vCsWorldXZ / 420.0) - 0.5));
+// Hay meadows mown in patches.
+csMeadowColor = mix(csMeadowColor, vec3(0.13, 0.13, 0.07), 0.6 * smoothstep(0.62, 0.7, fNoise(vCsWorldXZ / 180.0 + 3.0)) * (1.0 - smoothstep(4.0, 30.0, csPx)));
+vec3 csFarmColor = mix(csField.rgb, csMeadowColor, csMeadow);
+float csSoil = csField.a * (1.0 - csMeadow);
+// Forests: conifer and broadleaf stands in their own dark greens, the forest photo's canopy for texture.
+vec3 csForestPhoto = csPhoto(csForest, vCsWorldXZ, 12000.0);
+float csStand = smoothstep(0.35, 0.65, fNoise(vCsWorldXZ / 900.0 + 11.0));
+float csCanopy = clamp(dot(csForestPhoto, vec3(0.2126, 0.7152, 0.0722)) / 0.03, 0.6, 1.5) * (0.88 + 0.24 * fNoise(vCsWorldXZ / 26.0));
+vec3 csForestColor = mix(vec3(0.03, 0.054, 0.03), vec3(0.052, 0.086, 0.036), csStand) * csCanopy;
+vec3 csColor = csFarmColor * csW.x
+  + csForestColor * csW.y
   + csPhoto(csMountain, vCsWorldXZ, 14000.0) * csW.z
   + vec3(0.62, 0.53, 0.33) * csW.w;
-csColor = csGrade(csColor);
-// Forests from afar read as the 3-D trees' canopy (revision 45): lumpy green, not the photo's near-black.
-float csCanopy = 0.72 + 0.28 * csNoise(vCsWorldXZ / 26.0) + 0.18 * (csNoise(vCsWorldXZ / 310.0) - 0.5);
-csColor = mix(csColor, vec3(0.085, 0.22, 0.04) * csCanopy, csW.y * 0.85);
 csGroundNormal = normalize(vec3(csSlope.x, sqrt(max(0.0, 1.0 - dot(csSlope, csSlope))), csSlope.y));
 csGroundShare = 0.0;
 #if CS_GROUND > 0
@@ -174,7 +185,8 @@ csGroundShare = 0.0;
   vec2 uvB = mat2(0.8829, -0.4695, 0.4695, 0.8829) * vCsWorldXZ / ${GROUND_TILE_FAR_M.toFixed(1)} + vec2(0.21, 0.67);
   vec2 dAx = dFdx(uvA), dAy = dFdy(uvA), dBx = dFdx(uvB), dBy = dFdy(uvB);
   if (csGroundShare > 0.002) {
-    float soilness = smoothstep(-0.015, 0.05, csColor.r - csColor.g) * csW.x;
+    // Ploughed soil where the field is (revision 50: from the field systems, no longer the photo's colour).
+    float soilness = csSoil * csW.x;
     float steep = 1.0 - smoothstep(0.78, 0.9, csGroundNormal.y);
     float w[5];
     w[0] = csW.x - soilness * 0.85;
@@ -220,7 +232,7 @@ csGroundShare = 0.0;
 }
 #endif
 // Far forests (revision 48): beyond the 3-D trees, tree crowns seen from above, lit by their own relief; further out
-// a coarser sampling keeps a texture of clumps of trees. Tinted to the canopy green forests show from afar.
+// a coarser sampling keeps a texture of clumps of trees. Tinted to the forest's own colour (revision 50).
 {
   float far = smoothstep(csTrees.x, csTrees.y, vCsViewDist) * csW.y;
   vec2 uvC = vCsWorldXZ / ${CANOPY_TILE_M.toFixed(1)};
@@ -236,7 +248,7 @@ csGroundShare = 0.0;
     vec2 bD = textureGrad(csGroundN, vec3(uvD, ${CANOPY_LAYER}.0), dx, dy).xy * 2.0 - 1.0;
     vec2 lean = mix(vec2(bA.x, -bA.y), transpose(turn) * vec2(bD.x, -bD.y), coarse);
     // Darker than the fields, as woods are from the air.
-    vec3 tint = vec3(0.06, 0.155, 0.03) * csCanopy / max(csMeans[${CANOPY_LAYER}], vec3(0.01));
+    vec3 tint = csForestColor / max(csMeans[${CANOPY_LAYER}], vec3(0.01));
     csColor = mix(csColor, crowns * tint, far);
     csGroundNormal = normalize(vec3(csGroundNormal.x + lean.x * 1.3 * far, csGroundNormal.y, csGroundNormal.z + lean.y * 1.3 * far));
   }
@@ -245,7 +257,7 @@ csGroundShare = 0.0;
 // about 60 m; marshes: dark, olive, with pools.
 float csBlock = csNoise(vCsWorldXZ / 60.0);
 float csTiles = smoothstep(0.35, 0.65, csNoise(vCsWorldXZ / 23.0 + 3.1));
-vec3 csTown = mix(vec3(0.34, 0.33, 0.31), vec3(0.36, 0.16, 0.1), csTiles) * mix(0.7, 1.15, csBlock);
+vec3 csTown = mix(vec3(0.27, 0.262, 0.245), vec3(0.3, 0.14, 0.09), csTiles) * mix(0.72, 1.12, csBlock);
 // Parks and gardens keep some of the ground photo.
 float csGreen = smoothstep(0.62, 0.75, csNoise(vCsWorldXZ / 230.0 + 7.0));
 csColor = mix(csColor, csTown, csX.z * 0.88 * (1.0 - csGreen));
@@ -255,8 +267,8 @@ csColor = mix(csColor, vec3(0.02, 0.04, 0.045), csPools);
 // Water: a deep blue that mirrors the sky at a slant (revision 48: rivers and lakes stand out from afar).
 csColor = mix(csColor, vec3(0.02, 0.055, 0.08), csX.x);
 csColor = mix(csColor, vec3(0.82, 0.85, 0.9), csX.y * 0.85);
-// Ridges a little lighter and valleys a little darker, so hills read from afar (revision 48).
-csColor *= 1.0 + 0.2 * csRelief * (1.0 - csX.x);
+// Ridges a little lighter and valleys a little darker, so hills read from afar (revision 48; gentler in 50).
+csColor *= 1.0 + 0.12 * csRelief * (1.0 - csX.x);
 diffuseColor.rgb *= csColor;`,
       )
       .replace(
@@ -271,7 +283,7 @@ normal = normalize((viewMatrix * vec4(csGroundNormal, 0.0)).xyz);`,
 roughnessFactor = mix(roughnessFactor, 0.12, max(csX.x, csPools));`,
       );
   };
-  material.customProgramCacheKey = () => `lechovia-terrain-v5-${detail}`;
+  material.customProgramCacheKey = () => `lechovia-terrain-v6-${detail}`;
   return material;
 }
 
@@ -281,7 +293,7 @@ export function setGroundDetail(material: MeshStandardMaterial, detail: GroundDe
   material.defines = { ...material.defines, CS_GROUND: detail };
   const fade = material.userData.csFade as Vector3 | undefined;
   fade?.set(GROUND_FADE_M[detail][0], GROUND_FADE_M[detail][1], 0);
-  material.customProgramCacheKey = () => `lechovia-terrain-v5-${detail}`;
+  material.customProgramCacheKey = () => `lechovia-terrain-v6-${detail}`;
   material.needsUpdate = true;
 }
 

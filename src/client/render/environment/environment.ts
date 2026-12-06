@@ -323,7 +323,8 @@ export class Environment {
       density = lerp(density, WHITEOUT_DENSITY, smoothstep(0, 0.6, inCloud));
       fogColor.lerp(this.tmp.setRGB(0.8, 0.82, 0.86).multiplyScalar(lerp(NIGHT_CLOUD_LIGHT, 1, day)), smoothstep(0, 0.6, inCloud));
     }
-    this.fog.density = density;
+    // Inside a cloud the white-out is as thick at any height: a negative density tells the haze not to thin (revision 50).
+    this.fog.density = inCloud > 0 ? -density : density;
 
     // Clouds lit by the sun (or the moon), shadowed underneath.
     const sunLight = lerp(NIGHT_CLOUD_LIGHT, 1, day);

@@ -12,6 +12,9 @@ is rebuilt after every push ([Publish as a website](#publish-as-a-website)). The
 **Current milestone: M5 "Modes & polish"** (after M1a "Fly", M1b "Fight", M1d "Strike", M1c "Website basics", M2
 "Multiplayer", M3 "Roster & weapons" and M4 "World"). Online play (M2) was taken out again on 2026-10-02 and came back
 on 2026-10-08 without any server: the game still runs entirely in the browser.
+- **Realistic terrain** (2026-12-06): farmland drawn as real-looking field systems that never repeat (long narrow
+  strips, larger fields, balks, tracks, hedgerows), natural colours, forests in natural greens with soft edges, and
+  haze that thins as you climb.
 - **Better-looking jets** (2026-11-14): engraved panel lines, hatches and fasteners, panels a shade apart, grime and
   soot, a glossy coat and a pilot with a visor on the six jets drawn in code; sharper textures on the F-35A and Su-57.
 - **Clear from afar** (2026-11-13): towns, rivers, lakes and forests keep their shape at any distance, towns are
@@ -420,8 +423,9 @@ on social sites, build with the site's address: `SITE_URL=https://example.org/ n
 
 ## Scenery
 
-The ground uses real Sentinel-2 satellite imagery of Polish farmland, forest and the Tatra mountains (EOX, CC BY 4.0),
-tiled across the fictional map by land type. Close up, the game's own ground materials take over (grass, ploughed
+The ground uses real Sentinel-2 satellite imagery of Polish forest and the Tatra mountains (EOX, CC BY 4.0), tiled
+across the fictional map by land type; farmland is drawn by the terrain shader as field systems that never repeat
+(strip fields, larger fields, balks, tracks and hedgerows). Close up, the game's own ground materials take over (grass, ploughed
 soil, forest floor, rock and sand, with relief; drawn by `node tools/make-ground-textures.ts`), 3-D trees stand in
 the forests and fields around you, and grass grows on the meadows when you fly low. See `CREDITS.md`.
 `node tools/fetch-assets.ts` re-creates the photos in `src/client/assets/` from the original sources. The sky, the

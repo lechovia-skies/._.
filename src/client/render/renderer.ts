@@ -1,4 +1,5 @@
 import { NeutralToneMapping, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from 'three';
+import { installHeightHaze } from './environment/height-haze.ts';
 import { QUALITY_PRESETS, type QualityPreset } from './quality.ts';
 
 const NEAR_M = 0.5;
@@ -12,6 +13,8 @@ export class Renderer {
 
   /** Antialiasing is fixed when the renderer is made; the pixel ratio can change later (`setQuality`). */
   constructor(container: HTMLElement, quality: QualityPreset = QUALITY_PRESETS.high) {
+    // Haze that thins with height, for every material (revision 50).
+    installHeightHaze();
     this.webgl = new WebGLRenderer({ antialias: quality.antialias, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
     this.webgl.setPixelRatio(Math.min(window.devicePixelRatio, quality.pixelRatio));
     this.webgl.outputColorSpace = SRGBColorSpace;

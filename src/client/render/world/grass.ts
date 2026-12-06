@@ -9,7 +9,6 @@ import {
   Matrix4,
   MeshLambertMaterial,
   Quaternion,
-  type Texture,
   Vector3,
 } from 'three';
 import type { MapDefinition } from '../../../shared/data/maps/map-definition.ts';
@@ -18,6 +17,7 @@ import type { LandCover } from '../../../shared/map/land-cover.ts';
 import type { GridTerrain } from '../../../shared/map/terrain.ts';
 import { RoadIndex } from './buildings/town-plan.ts';
 import { airfieldLayout } from './feature-layout.ts';
+import { FIELDS_GLSL } from '../fields-glsl.ts';
 import { treeHash } from './trees.ts';
 
 /*
@@ -68,8 +68,8 @@ const COVER_GRASS: Readonly<Record<LandCover, number>> = {
   lake: 0,
   river: 0,
 };
-/** Land the terrain paints as grass or ploughed soil by the photo's colour: the shader decides there. */
-const FARMLAND: ReadonlySet<LandCover> = new Set<LandCover>(['meadow', 'field', 'airfield']);
+/** Fields, where the field systems may leave a strip ploughed (revision 50): the shader decides there. */
+const FARMLAND: ReadonlySet<LandCover> = new Set<LandCover>(['field']);
 
 /** One tuft: where, how big, its turn, its shade, and how much it is on farmland (0..1). */
 export interface Tuft {
@@ -152,8 +152,8 @@ function tuftGeometry(): BufferGeometry {
   const blades = 9;
   const pos: number[] = [];
   const col: number[] = [];
-  const root = new Color(0x2f5a17);
-  const tip = new Color(0x9ccf4a);
+  const root = new Color(0x2a451b);
+  const tip = new Color(0x7a9a42);
   for (let k = 0; k < blades; k++) {
     const a = (k / blades) * Math.PI * 2 + 0.4 * Math.sin(k * 7.3);
     const lean = 0.18 + 0.12 * ((k * 0.618) % 1);
@@ -196,14 +196,12 @@ export class Grass {
     gCamera: { value: new Vector3() },
     gRadius: { value: 1 },
     gHeight: { value: 1 },
-    gFarm: { value: null as Texture | null },
     gGrassMean: { value: new Vector3(0.1, 0.25, 0.05) },
   };
 
-  constructor(ground: GrassGround, settings: GrassSettings | null, farmPhoto: Texture, grassMean: Vector3) {
+  constructor(ground: GrassGround, settings: GrassSettings | null, grassMean: Vector3) {
     this.ground = ground;
     this.settings = null;
-    this.uniforms.gFarm.value = farmPhoto;
     this.uniforms.gGrassMean.value.copy(grassMean);
     const material = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
     material.onBeforeCompile = (shader) => {
@@ -217,51 +215,35 @@ uniform float gTime;
 uniform vec3 gCamera;
 uniform float gRadius;
 uniform float gHeight;
-uniform sampler2D gFarm;
 uniform vec3 gGrassMean;
-varying float vGrassLight;
-float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float gNoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), u.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
-// The farmland photo as the terrain shader samples it (terrain-material.ts csPhoto and csGrade).
-vec3 gPhoto(vec2 p) {
-  vec2 uvA = p / 18000.0;
-  vec2 q = mat2(0.7986, -0.6018, 0.6018, 0.7986) * p;
-  vec2 uvB = q / (18000.0 * 0.73) + vec2(0.37, 0.61);
-  float m = smoothstep(0.3, 0.7, gNoise(p / 9000.0));
-  vec3 c = mix(textureLod(gFarm, uvA, 0.0).rgb, textureLod(gFarm, uvB, 0.0).rgb, m);
-  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  c = max(mix(vec3(l), c, 1.35), vec3(0.0));
-  return pow(c, vec3(0.92)) * 1.08;
-}`,
+varying vec3 vGrassTint;
+// The field systems, as the terrain shader paints them (revision 50).
+${FIELDS_GLSL}`,
         )
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
 vec3 gAt = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-vec3 gColour = gPhoto(gAt.xz);
+vec4 gField = fieldColor(gAt.xz, 0.5);
+vec3 gColour = gField.rgb;
 // Bare where the terrain paints ploughed soil; thinner toward the edge of the range and as the camera climbs.
-float gSoil = smoothstep(-0.015, 0.05, gColour.r - gColour.g) * aFarm;
+float gSoil = gField.a * aFarm;
 float gSize = (1.0 - smoothstep(0.3, 0.55, gSoil)) * (1.0 - smoothstep(gRadius * 0.65, gRadius, distance(gAt.xz, gCamera.xz))) * gHeight;
 // The wind: tips sway, roots stay.
 float gSway = sin(gTime * 1.7 + gAt.x * 0.21 + gAt.z * 0.17) * 0.6 + sin(gTime * 3.1 + gAt.x * 0.53 - gAt.z * 0.31) * 0.3;
 transformed.xz += vec2(0.16, 0.1) * gSway * transformed.y * transformed.y;
 transformed *= gSize;
-// As bright as the ground under it, as the terrain tints its grass.
-float gLight = clamp(dot(gColour, vec3(0.2126, 0.7152, 0.0722)) / max(dot(gGrassMean, vec3(0.2126, 0.7152, 0.0722)), 0.01), 0.55, 1.6);
-vGrassLight = mix(1.0, gLight, 0.7);`,
+// The colour of the crop it stands in on fields (golden on wheat, green on beet), its own green elsewhere.
+vec3 gTint = clamp(gColour / max(gGrassMean, vec3(0.01)), vec3(0.5), vec3(1.8));
+vGrassTint = mix(vec3(1.0), gTint, 0.65 * aFarm);`,
         );
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vGrassLight;')
-        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vGrassLight;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vGrassTint;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vGrassTint;')
         // Both faces of a blade lit like the ground, not one of them from below.
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);\nnonPerturbedNormal = normal;');
     };
-    material.customProgramCacheKey = () => 'lechovia-grass-v1';
+    material.customProgramCacheKey = () => 'lechovia-grass-v2';
     const geometry = tuftGeometry();
     this.mesh = new InstancedMesh(geometry, material, 1);
     this.mesh.name = 'grass';
