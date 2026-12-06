@@ -78,5 +78,20 @@ export function buildLandMap(grid: HeightGrid, coverAt: CoverAt): LandMap {
       data[k * 4 + 3] = Math.round(Math.min(255, Math.max(0, 128 + (Math.max(0, y) - mean) / LAND_RELIEF_M_PER_STEP)));
     }
   }
+  // Water's edge rounded (revision 50): a [1, 2, 1] blur of the water share along each axis, so the bank the shader
+  // draws where it crosses a half curves instead of stepping cell by cell. A river two cells wide keeps 0.75 inside.
+  const water = new Float32Array(n * n);
+  for (let k = 0; k < n * n; k++) water[k] = data[k * 4];
+  const pass = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      pass[j * n + i] = (water[j * n + Math.max(0, i - 1)] + 2 * water[j * n + i] + water[j * n + Math.min(n - 1, i + 1)]) / 4;
+    }
+  }
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      data[(j * n + i) * 4] = Math.round((pass[Math.max(0, j - 1) * n + i] + 2 * pass[j * n + i] + pass[Math.min(n - 1, j + 1) * n + i]) / 4);
+    }
+  }
   return { data, normals, size: n };
 }

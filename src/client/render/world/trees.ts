@@ -225,8 +225,9 @@ const BARK_DARK = new Color(0x3d2a1b);
 
 /** A conifer one metre tall: a short trunk and three stacked cones, dark at the base of each tier. */
 function coniferGeometry(detail: boolean): BufferGeometry {
-  const deep = new Color(0x1f5a2e);
-  const tip = new Color(0x5b9a3c);
+  // Natural conifer greens (revision 50: darker and less saturated than the stylized ones).
+  const deep = new Color(0x1c3d24);
+  const tip = new Color(0x4a6e35);
   if (!detail) {
     const cone = new ConeGeometry(0.26, 0.9, 6, 1);
     cone.translate(0, 0.55, 0);
@@ -252,8 +253,9 @@ function coniferGeometry(detail: boolean): BufferGeometry {
 
 /** A broadleaf tree one metre tall: a trunk and a crown of three lumps, shaded as one ball. */
 function broadleafGeometry(detail: boolean): BufferGeometry {
-  const under = new Color(0x2c5a1b);
-  const top = new Color(0x8cc63f);
+  // Natural broadleaf greens (revision 50).
+  const under = new Color(0x2a4a1d);
+  const top = new Color(0x6f9440);
   const crown = new Vector3(0, 0.62, 0);
   if (!detail) {
     const ball = new IcosahedronGeometry(0.34, 0);

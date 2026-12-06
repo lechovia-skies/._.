@@ -1705,11 +1705,12 @@ chase views at other distances. There is no free camera.
   - Meadows: the land map's second texture (now RGBA) carries a meadow share (meadow and airfield cover), drawn as
     grass with mown patches rather than crops.
   - Colours: no grade; forests in two natural dark greens by stand (conifer, broadleaf), textured by the forest
-    photo's canopy; the far tree crowns take the forest's colour; towns a little less bright; the ridge and valley
+    photo's canopy; the far tree crowns take the forest's colour; the 3-D trees' foliage darker and less saturated; towns a little less bright; the ridge and valley
     shade ±12% (was ±20%).
   - Edges: forest and town shares are read from the land map through a gentle warp (about ±25 m), so their edges
     wander instead of following the grid; water and relief are read true, and the water's edge is drawn where the
-    interpolated share crosses a half, so banks run smooth rather than in the grid's steps.
+    interpolated share crosses a half, the share first blurred [1, 2, 1] along each axis when the land map is built,
+    so banks curve rather than step from cell to cell.
   - Haze (`environment/height-haze.ts`): three.js's fog chunks are replaced so the haze along a line of sight is
     weighted by the mean density of the air it crosses, thinning by e every 2 km of height; near the ground nothing
     changes. Inside a cloud the environment passes a negative density and the white-out stays whole. Smoke and
