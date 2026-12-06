@@ -157,7 +157,7 @@ float csRelief = clamp((csLandAt.a * 255.0 - 128.0) * ${LAND_RELIEF_M_PER_STEP.t
 // Farmland (revision 50): field systems worked out per pixel (fields-glsl.ts), or meadow grass where the map has
 // grassland; natural colours, no longer the stylized grade of revision 45.
 vec4 csField = fieldColor(vCsWorldXZ, csPx);
-vec3 csMeadowColor = vec3(0.058, 0.094, 0.043) * (0.82 + 0.3 * fNoise(vCsWorldXZ / 37.0) + 0.14 * (fNoise(vCsWorldXZ / 420.0) - 0.5));
+vec3 csMeadowColor = vec3(0.062, 0.088, 0.046) * (0.82 + 0.3 * fNoise(vCsWorldXZ / 37.0) + 0.14 * (fNoise(vCsWorldXZ / 420.0) - 0.5));
 // Hay meadows mown in patches.
 csMeadowColor = mix(csMeadowColor, vec3(0.13, 0.13, 0.07), 0.6 * smoothstep(0.62, 0.7, fNoise(vCsWorldXZ / 180.0 + 3.0)) * (1.0 - smoothstep(4.0, 30.0, csPx)));
 vec3 csFarmColor = mix(csField.rgb, csMeadowColor, csMeadow);
@@ -223,8 +223,10 @@ csGroundShare = 0.0;
     float lumPhoto = dot(csColor, vec3(0.2126, 0.7152, 0.0722));
     float lumMean = max(dot(mean, vec3(0.2126, 0.7152, 0.0722)), 0.01);
     float light = clamp(lumPhoto / lumMean, 0.55, 1.6);
-    vec3 hue = clamp((csColor / max(mean, vec3(0.01))) / light, vec3(0.75), vec3(1.3));
-    vec3 tint = mix(1.0, light, 0.7) * mix(vec3(1.0), hue, 0.3);
+    vec3 hue = clamp((csColor / max(mean, vec3(0.01))) / light, vec3(0.5), vec3(1.8));
+    // Revision 50: on farmland the materials take the fields' and meadows' colours closely (their own vivid greens
+    // read as stylized); elsewhere they keep more of their own.
+    vec3 tint = mix(1.0, light, mix(0.7, 0.9, csW.x)) * mix(vec3(1.0), hue, mix(0.3, 0.75, csW.x));
     // Under the trees the forest floor lies in their shade.
     csColor = mix(csColor, albedo * tint * (1.0 - 0.25 * csW.y), csGroundShare);
     csGroundNormal = normalize(vec3(csGroundNormal.x + bump.x * 1.6 * csGroundShare, csGroundNormal.y, csGroundNormal.z - bump.y * 1.6 * csGroundShare));

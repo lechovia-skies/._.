@@ -1699,7 +1699,8 @@ chase views at other distances. There is no free camera.
     fields and grassy balks between strips. Block edges are farm tracks or hedgerows. As strips shrink below a pixel
     they go in fours (each group its own crop, a little nearer the mean), and further out each block shows its own
     mean colour, so far farmland is a mottle rather than shimmer. Close up, the grass and soil ground materials take
-    the field's colour, soil on ploughed strips; the 3-D grass leaves ploughed strips bare and takes the crop's
+    the field's colour (on farmland 90% of its brightness and 75% of its hue, so their own vivid greens no longer
+    show), soil on ploughed strips; the 3-D grass leaves ploughed strips bare and takes the crop's
     colour. The farmland photo is no longer loaded (and was removed).
   - Meadows: the land map's second texture (now RGBA) carries a meadow share (meadow and airfield cover), drawn as
     grass with mown patches rather than crops.
