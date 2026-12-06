@@ -1710,7 +1710,9 @@ chase views at other distances. There is no free camera.
   - Edges: forest and town shares are read from the land map through a gentle warp (about ±25 m), so their edges
     wander instead of following the grid; water and relief are read true, and the water's edge is drawn where the
     interpolated share crosses a half, the share first blurred [1, 2, 1] along each axis when the land map is built,
-    so banks curve rather than step from cell to cell.
+    so banks curve rather than step from cell to cell. The forest share is clamped to 0…1 before the land shares are
+    rescaled to add up to one: filtering can bring a full-forest texel a hair above 1, and with no mountain or sand
+    on the vertices the rescale then divided 0 by 0, drawing black specks in forests.
   - Haze (`environment/height-haze.ts`): three.js's fog chunks are replaced so the haze along a line of sight is
     weighted by the mean density of the air it crosses, thinning by e every 2 km of height; near the ground nothing
     changes. Inside a cloud the environment passes a negative density and the white-out stays whole. Smoke and

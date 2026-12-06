@@ -146,10 +146,12 @@ vec2 csSlope = csLandN4.rg * 2.0 - 1.0;
 float csMeadow = csLandN4.b;
 // How many metres one pixel covers here: the fields' detail fades as it grows.
 float csPx = max(length(fwidth(vCsWorldXZ)), 0.05);
-csW = vec4(0.0, csLandAt.b, vCsClass.z, vCsClass.w);
+// The forest share clamped: filtering can bring a texel of 1 to a hair above, and with no mountain or sand on the
+// vertices the rescale below then divided 0 by 0 (black specks in forests, fixed in revision 50).
+csW = vec4(0.0, clamp(csLandAt.b, 0.0, 1.0), vCsClass.z, vCsClass.w);
 // Far chunks' vertices can disagree with the map: keep the shares adding up to one.
 float csRest = csW.z + csW.w;
-if (csRest > 1.0 - csW.y) csW.zw *= (1.0 - csW.y) / csRest;
+if (csRest > 1.0 - csW.y) csW.zw *= (1.0 - csW.y) / max(csRest, 1e-4);
 csW.x = max(0.0, 1.0 - csW.y - csW.z - csW.w);
 // Water's edge drawn where the interpolated share crosses a half (revision 50): smooth banks, not the grid's steps.
 csX = vec4(smoothstep(0.38, 0.62, csLandAt.r), vCsExtra.y, csLandAt.g, vCsExtra.w);
@@ -286,7 +288,7 @@ normal = normalize((viewMatrix * vec4(csGroundNormal, 0.0)).xyz);`,
 roughnessFactor = mix(roughnessFactor, 0.12, max(csX.x, csPools));`,
       );
   };
-  material.customProgramCacheKey = () => `lechovia-terrain-v6-${detail}`;
+  material.customProgramCacheKey = () => `lechovia-terrain-v7-${detail}`;
   return material;
 }
 
@@ -296,7 +298,7 @@ export function setGroundDetail(material: MeshStandardMaterial, detail: GroundDe
   material.defines = { ...material.defines, CS_GROUND: detail };
   const fade = material.userData.csFade as Vector3 | undefined;
   fade?.set(GROUND_FADE_M[detail][0], GROUND_FADE_M[detail][1], 0);
-  material.customProgramCacheKey = () => `lechovia-terrain-v6-${detail}`;
+  material.customProgramCacheKey = () => `lechovia-terrain-v7-${detail}`;
   material.needsUpdate = true;
 }
 
