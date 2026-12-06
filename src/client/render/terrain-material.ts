@@ -151,7 +151,8 @@ csW = vec4(0.0, csLandAt.b, vCsClass.z, vCsClass.w);
 float csRest = csW.z + csW.w;
 if (csRest > 1.0 - csW.y) csW.zw *= (1.0 - csW.y) / csRest;
 csW.x = max(0.0, 1.0 - csW.y - csW.z - csW.w);
-csX = vec4(csLandAt.r, vCsExtra.y, csLandAt.g, vCsExtra.w);
+// Water's edge drawn where the interpolated share crosses a half (revision 50): smooth banks, not the grid's steps.
+csX = vec4(smoothstep(0.38, 0.62, csLandAt.r), vCsExtra.y, csLandAt.g, vCsExtra.w);
 // Ridge (+1) or valley (−1): height against the mean round it.
 float csRelief = clamp((csLandAt.a * 255.0 - 128.0) * ${LAND_RELIEF_M_PER_STEP.toFixed(1)} / 140.0, -1.0, 1.0);
 // Farmland (revision 50): field systems worked out per pixel (fields-glsl.ts), or meadow grass where the map has

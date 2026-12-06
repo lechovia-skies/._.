@@ -1708,7 +1708,8 @@ chase views at other distances. There is no free camera.
     photo's canopy; the far tree crowns take the forest's colour; towns a little less bright; the ridge and valley
     shade ±12% (was ±20%).
   - Edges: forest and town shares are read from the land map through a gentle warp (about ±25 m), so their edges
-    wander instead of following the grid; water and relief are read true.
+    wander instead of following the grid; water and relief are read true, and the water's edge is drawn where the
+    interpolated share crosses a half, so banks run smooth rather than in the grid's steps.
   - Haze (`environment/height-haze.ts`): three.js's fog chunks are replaced so the haze along a line of sight is
     weighted by the mean density of the air it crosses, thinning by e every 2 km of height; near the ground nothing
     changes. Inside a cloud the environment passes a negative density and the white-out stays whole. Smoke and
