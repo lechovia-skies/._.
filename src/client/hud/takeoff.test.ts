@@ -13,4 +13,10 @@ describe('take-off hint (M4)', () => {
     // Revision 39: the touch screen's throttle, stick and brake.
     expect(takeoffHint('mouse-aim', 'imperial', DEFAULT_BINDINGS, 'touch')).toBe('TAKE-OFF · throttle up to AB · above 170 KT raise the nose with the stick · hold BRAKE to stop');
   });
+
+  it('asks a jet without an afterburner for full power (revision 51, A-10C)', () => {
+    expect(takeoffHint('direct', 'imperial', DEFAULT_BINDINGS, false, false)).toContain('full power');
+    expect(takeoffHint('direct', 'imperial', DEFAULT_BINDINGS, false, false)).not.toContain('afterburner');
+    expect(takeoffHint('mouse-aim', 'imperial', DEFAULT_BINDINGS, 'touch', false)).toContain('throttle up to MAX');
+  });
 });

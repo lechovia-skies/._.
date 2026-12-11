@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kestrel } from '../data/aircraft/kestrel.ts';
 import { listAircraft } from '../data/aircraft/registry.ts';
+import { hasAfterburner } from '../data/weapons.ts';
 import { DEG } from '../math/units.ts';
 import { cornerSpeed, dragCoefficient, fuelFlowKgS, liftCoefficient, stallSpeed, thrustNewtons, trimAlpha, waveDragFactor } from './aero.ts';
 
@@ -100,6 +101,13 @@ describe('fuelFlowKgS (revision 16)', () => {
     for (const c of listAircraft()) {
       const ab = c.physics.fuelKg / fuelFlowKgS(1, c.physics, 1, 0) / 60;
       const mil = c.physics.fuelKg / fuelFlowKgS(0.9, c.physics, 1, 0) / 60;
+      if (!hasAfterburner(c.physics)) {
+        // Revision 51: the A-10C has no afterburner, so full power is military power and it lasts.
+        expect(ab, c.id).toBeCloseTo(mil, 6);
+        expect(mil, c.id).toBeGreaterThan(25);
+        expect(mil, c.id).toBeLessThan(90);
+        continue;
+      }
       expect(ab, c.id).toBeGreaterThan(5);
       expect(ab, c.id).toBeLessThan(13);
       expect(mil, c.id).toBeGreaterThan(25);

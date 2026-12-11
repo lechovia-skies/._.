@@ -1,9 +1,11 @@
-import { Group, type Mesh, type MeshStandardMaterial, type Object3D, Vector3 } from 'three';
+import { Group, LOD, type Mesh, type MeshStandardMaterial, type Object3D, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { AircraftConfig } from '../../shared/data/aircraft/types.ts';
+import { hasAfterburner } from '../../shared/data/weapons.ts';
 import prizrakUrl from '../assets/models/prizrak.glb?url';
 import shadeUrl from '../assets/models/shade.glb?url';
+import warthogUrl from '../assets/models/warthog.glb?url';
 import { addEngines, type AircraftModel, parametricModel } from './aircraft-model.ts';
 import { airframeModel } from './airframes/index.ts';
 import type { CockpitFit } from './cockpit.ts';
@@ -21,11 +23,20 @@ export interface ModelFit {
   nozzleRadius: number;
   /** where the pilot sits, for the cockpit view (revision 34; measured off the models' canopies) */
   cockpit?: CockpitFit;
+  /**
+   * Levels of detail (revision 51): the model holds nodes `lod0`, `lod1`, … and level i + 1 takes over from level i
+   * beyond lodLengths[i] aircraft lengths from the camera. A model without levels is drawn whole.
+   */
+  lodLengths?: readonly number[];
 }
+
+/** A level of detail keeps its place this share past its distance before handing back, so it does not flicker. */
+const LOD_HYSTERESIS = 0.1;
 
 /**
  * The owner's models (generated with Tripo; see CREDITS.md), keyed by aircraft id: the F-35A-inspired model flies as
- * the Shade and the Su-57-inspired one as the Prizrak (owner's choice, 2026-10-01).
+ * the Shade and the Su-57-inspired one as the Prizrak (owner's choice, 2026-10-01), and the A-10 as the A-10C
+ * (revision 51).
  */
 export const IMPORTED_MODELS: Readonly<Record<string, ModelFit>> = {
   shade: {
@@ -42,6 +53,20 @@ export const IMPORTED_MODELS: Readonly<Record<string, ModelFit>> = {
     ],
     nozzleRadius: 0.04,
     cockpit: { eye: [0, 0.0458, -0.1915], sillY: 0.0308, halfWidth: 0.0259, frontZ: -0.2687 },
+  },
+  warthog: {
+    url: warthogUrl,
+    // The TF34s' exhausts, high on the rear fuselage between the wing and the tail; no afterburner flames.
+    nozzles: [
+      [-0.072, 0.04, 0.135],
+      [0.072, 0.04, 0.135],
+    ],
+    nozzleRadius: 0.03,
+    // Measured off the bubble canopy: the windscreen's foot, the sill where the canopy meets the fuselage, the eyes
+    // under the canopy's crown.
+    cockpit: { eye: [0, 0.068, -0.335], sillY: 0.045, halfWidth: 0.028, frontZ: -0.405 },
+    // About 113,000 triangles close up, 23,000 from 2.5 lengths (40 m) and 5,700 from 10 (160 m).
+    lodLengths: [2.5, 10],
   },
 };
 
@@ -85,10 +110,23 @@ export function sharpenTextures(scene: Object3D): void {
   });
 }
 
-/** A copy of a loaded model at the jet's length, with nozzle exits and afterburners like the generated model's. */
-export function buildImportedModel(template: Object3D, fit: ModelFit, lengthM: number): AircraftModel {
+/** A copy of a loaded model, as a three.js LOD when it holds levels of detail (distances in metres at this length). */
+function importedBody(template: Object3D, fit: ModelFit, lengthM: number): Object3D {
+  const lods = fit.lodLengths;
+  const levels = lods ? [0, ...lods].map((_, i) => template.getObjectByName(`lod${i}`)) : [];
+  if (!lods || levels.length === 0 || levels.some((l) => !l)) return template.clone();
+  const lod = new LOD();
+  levels.forEach((level, i) => lod.addLevel((level as Object3D).clone(), i === 0 ? 0 : lods[i - 1] * lengthM, LOD_HYSTERESIS));
+  return lod;
+}
+
+/**
+ * A copy of a loaded model at the jet's length, with nozzle exits and, for a jet that has them, afterburners like the
+ * generated model's.
+ */
+export function buildImportedModel(template: Object3D, fit: ModelFit, lengthM: number, afterburner = true): AircraftModel {
   const root = new Group();
-  const body = template.clone();
+  const body = importedBody(template, fit, lengthM);
   body.name = 'imported-body';
   body.scale.setScalar(lengthM);
   root.add(body);
@@ -98,7 +136,7 @@ export function buildImportedModel(template: Object3D, fit: ModelFit, lengthM: n
     const cockpit: CockpitFit = { eye: [c.eye[0] * lengthM, c.eye[1] * lengthM, c.eye[2] * lengthM], sillY: c.sillY * lengthM, halfWidth: c.halfWidth * lengthM, frontZ: c.frontZ * lengthM };
     root.userData.cockpit = cockpit;
   }
-  return { root, ...addEngines(root, exits, fit.nozzleRadius * lengthM) };
+  return { root, ...addEngines(root, exits, fit.nozzleRadius * lengthM, afterburner) };
 }
 
 /**
@@ -113,6 +151,6 @@ export function aircraftModelFor(
   if (config.support) return sentinelModel(config);
   const template = meshes.get(config.id);
   const fit = fits[config.id];
-  if (template && fit) return buildImportedModel(template, fit, config.visual.lengthM);
+  if (template && fit) return buildImportedModel(template, fit, config.visual.lengthM, hasAfterburner(config.physics));
   return airframeModel(config) ?? parametricModel(config);
 }

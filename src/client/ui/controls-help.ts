@@ -20,7 +20,7 @@ export function controlsHelp(mode: ControlMode, bindings: Bindings = DEFAULT_BIN
         ];
   return [
     ...stick,
-    [`${k('throttleUp')} · ${k('throttleDown')} · wheel`, 'Throttle up · down (the top notch is afterburner)'],
+    [`${k('throttleUp')} · ${k('throttleDown')} · wheel`, 'Throttle up · down (the top notch is afterburner, or full power on the A-10C)'],
     [`${k('cannon')} · left click`, 'Cannon'],
     [k('missile'), 'Missile, once the lock tone sounds'],
     [pair('weaponSrm', 'weaponMrm'), 'Select an infrared / a radar missile (press again for the next type, e.g. R-77-1 → R-37M)'],

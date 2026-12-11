@@ -3,7 +3,7 @@ import { DIFFICULTIES } from '../shared/ai/difficulty.ts';
 import { fullName, getAircraft, listAircraft, opposingTeam } from '../shared/data/aircraft/registry.ts';
 import type { TeamId } from '../shared/data/aircraft/types.ts';
 import type { MapId } from '../shared/data/maps/registry.ts';
-import { CANNONS } from '../shared/data/weapons.ts';
+import { AFTERBURNER_THROTTLE, CANNONS, hasAfterburner, onAfterburner } from '../shared/data/weapons.ts';
 import { timeToImpact } from '../shared/map/ground-proximity.ts';
 import { clamp, DEG } from '../shared/math/units.ts';
 import type { GameMode } from '../shared/modes/mode.ts';
@@ -1054,7 +1054,9 @@ export async function startGame(
         target.quaternion.copy(local.quaternion);
         target.gLoad = local.flight.gLoad;
         target.mach = local.flight.mach;
-        target.throttle = local.flight.throttle;
+        // The afterburner's rumble shakes the view only in a jet that has one (revision 51).
+        const t = local.flight.throttle;
+        target.throttle = onAfterburner(local.config.physics, t) ? t : Math.min(t, AFTERBURNER_THROTTLE);
       } else {
         target.gLoad = 1;
         target.mach = 0;
@@ -1178,7 +1180,7 @@ export async function startGame(
             ? // Rolling out after a landing (revision 22), else on the take-off run.
               rollingOut
               ? landingHint(settings.current.keys, hintInput)
-              : takeoffHint(mapper.settings.mode, local.config.hudUnits, settings.current.keys, hintInput)
+              : takeoffHint(mapper.settings.mode, local.config.hudUnits, settings.current.keys, hintInput, hasAfterburner(local.config.physics))
             : hintInput === 'touch'
               ? ''
               : `${HINTS[mapper.settings.mode]}${local.loadout.bombs > 0 ? ' · G bomb' : ''}`,

@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import type { AircraftPhysics, TeamId } from '../data/aircraft/types.ts';
 import type { MapDefinition, SpawnSpec } from '../data/maps/map-definition.ts';
+import { hasAfterburner } from '../data/weapons.ts';
 import { type Airfield, airfieldWorld } from '../map/features.ts';
 import type { Terrain } from '../map/terrain.ts';
 import { trimAlpha } from '../physics/aero.ts';
@@ -9,6 +10,8 @@ import { createFlightState, type FlightState } from '../physics/flight-model.ts'
 import { restingHeight } from '../physics/ground.ts';
 
 export const SPAWN_SPEED = 250;
+/** Revision 51: a jet without an afterburner (the A-10C) starts at its cruise, short of its top speed of about 200 m/s up high. */
+export const SUBSONIC_SPAWN_SPEED = 180;
 export const SPAWN_SLOT_SPACING = 600;
 const MIN_SPAWN_CLEARANCE = 1500;
 
@@ -22,14 +25,20 @@ export function spawnFlightState(spec: SpawnSpec, terrain: Terrain, slot: number
   const x = spec.x + Math.cos(spec.headingRad) * offset;
   const z = spec.z + Math.sin(spec.headingRad) * offset;
   const altitude = Math.max(spec.altitudeM, terrain.surfaceAt(x, z) + MIN_SPAWN_CLEARANCE);
-  const alphaRad = trimAlpha(physics, SPAWN_SPEED, atmosphere(altitude).density);
+  const speed = spawnSpeed(physics);
+  const alphaRad = trimAlpha(physics, speed, atmosphere(altitude).density);
   return createFlightState({
     position: new Vector3(x, altitude, z),
     headingRad: spec.headingRad,
-    speed: SPAWN_SPEED,
+    speed,
     throttle: 0.8,
     alphaRad,
   });
+}
+
+/** The speed a jet starts at in the air. */
+export function spawnSpeed(physics: Pick<AircraftPhysics, 'thrustMilN' | 'thrustAbN'>): number {
+  return hasAfterburner(physics) ? SPAWN_SPEED : SUBSONIC_SPAWN_SPEED;
 }
 
 /** Where a pilot starts: on the spawn line in the air, or on the team's runway (spec §13, M4). */

@@ -24,8 +24,8 @@ const career = (c: Partial<Career>): Career => ({ ...emptyCareer(), ...c });
 const hangar = (h: Partial<Hangar>): Hangar => ({ ...newHangar(emptyCareer()), ...h });
 
 describe('hangar (revision 32)', () => {
-  it('starts with the two light fighters and the credits the career on record would have paid', () => {
-    expect(starterJets().sort()).toEqual(['kestrel', 'kobchik']);
+  it('starts with the two light fighters, the A-10C (revision 51) and the credits the career on record would have paid', () => {
+    expect(starterJets().sort()).toEqual(['kestrel', 'kobchik', 'warthog']);
     const c = career({ matches: 3, wins: 2, draws: 1, kills: 5, sentinels: 1 });
     expect(careerFunds(c)).toBe(3 * PAY.match + 2 * PAY.win + PAY.draw + 5 * PAY.kill + PAY.sentinel);
     expect(newHangar(c)).toEqual({ funds: careerFunds(c), owned: starterJets(), wear: {} });
@@ -95,7 +95,7 @@ describe('hangar (revision 32)', () => {
   it('reads back only what makes sense', () => {
     const h = sanitizeHangar({ funds: -5, owned: ['tempest', 'nonsense', 3], wear: { tempest: 250, kestrel: -3, nonsense: 50 } }, emptyCareer());
     expect(h.funds).toBe(0);
-    expect(h.owned.sort()).toEqual(['kestrel', 'kobchik', 'tempest']);
+    expect(h.owned.sort()).toEqual(['kestrel', 'kobchik', 'tempest', 'warthog']);
     expect(h.wear).toEqual({ tempest: 100 });
     expect(sanitizeHangar('garbage', career({ kills: 2 })).funds).toBe(2 * PAY.kill);
   });

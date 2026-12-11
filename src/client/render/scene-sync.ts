@@ -1,5 +1,6 @@
 import type { Group, Mesh, Object3D, Scene, Vector3 } from 'three';
 import type { AircraftConfig } from '../../shared/data/aircraft/types.ts';
+import { hasAfterburner } from '../../shared/data/weapons.ts';
 import { DEG } from '../../shared/math/units.ts';
 import type { AircraftView } from '../session/game-session.ts';
 import { type AircraftModel, parametricModel } from './aircraft-model.ts';
@@ -68,7 +69,7 @@ export class SceneSync {
       showStores(root, v);
       if (entry.dome) entry.dome.rotation.y = (timeS * ROTODOME_RAD_PER_S) % (Math.PI * 2);
 
-      const level = afterburnerLevel(v.flight.throttle);
+      const level = hasAfterburner(v.config.physics) ? afterburnerLevel(v.flight.throttle) : 0;
       for (const flame of entry.model.afterburners) setAfterburner(flame, level, timeS);
     }
     for (const [id, entry] of this.entries) {

@@ -1,4 +1,4 @@
-import { MISSILES } from '../../shared/data/weapons.ts';
+import { hasAfterburner, MISSILES } from '../../shared/data/weapons.ts';
 import { QUICK_CHAT } from '../../shared/net/protocol.ts';
 import { weaponsLine } from '../hud/weapons-hud.ts';
 import type { PadAction, PadFrame } from '../input/gamepad.ts';
@@ -408,8 +408,12 @@ export class TouchControls {
       this.throttleFill.style.height = pct;
       this.throttleThumb.style.bottom = pct;
     }
-    this.text(this.throttleText, t > 0.9 ? 'AB' : `${Math.round((t / 0.9) * 100)}%`);
-    this.throttle.classList.toggle('is-ab', t > 0.9);
+    // Past the notch: AB, or MAX on a jet without an afterburner (revision 51, A-10C).
+    const v = this.state.view;
+    const ab = v ? hasAfterburner(v.config.physics) : true;
+    const top = t > 0.9;
+    this.text(this.throttleText, top ? (ab ? 'AB' : 'MAX') : `${Math.round((t / 0.9) * 100)}%`);
+    this.throttle.classList.toggle('is-ab', top && ab);
   }
 
   private text(e: HTMLElement, value: string): void {

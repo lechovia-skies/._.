@@ -24,10 +24,10 @@ describe('pilot levels (revision 26)', () => {
     expect(levelProgress(1150)).toEqual({ level: 3, xp: 1150, from: 800, to: 1500, fraction: 0.5 });
   });
 
-  it('opens a light fighter on each side at the start and the rest one level at a time', () => {
+  it('opens a light fighter on each side at the start (and the A-10C, revision 51) and the rest one level at a time', () => {
     for (const a of listAircraft()) expect(UNLOCK_LEVELS[a.id]).toBeGreaterThanOrEqual(1);
-    expect(unlockedJets(1).sort()).toEqual(['kestrel', 'kobchik']);
-    expect(unlockedJets(1, 'usa')).toEqual(['kestrel']);
+    expect(unlockedJets(1).sort()).toEqual(['kestrel', 'kobchik', 'warthog']);
+    expect(unlockedJets(1, 'usa')).toEqual(['kestrel', 'warthog']);
     expect(unlockedJets(1, 'russia')).toEqual(['kobchik']);
     expect(isUnlocked('yastreb', 1)).toBe(false);
     expect(isUnlocked('yastreb', 2)).toBe(true);

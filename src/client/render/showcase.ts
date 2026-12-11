@@ -1,5 +1,6 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { getAircraft } from '../../shared/data/aircraft/registry.ts';
+import { hasAfterburner } from '../../shared/data/weapons.ts';
 import { DEG, G0 } from '../../shared/math/units.ts';
 import { type AircraftMeshes, aircraftModelFor } from './aircraft-meshes.ts';
 import type { AircraftModel } from './aircraft-model.ts';
@@ -89,6 +90,8 @@ export class Showcase {
   private readonly renderer: Renderer;
   private readonly pose: Pose = { position: new Vector3(), quaternion: new Quaternion() };
   private model: AircraftModel | null = null;
+  /** how far the shown jet's afterburners burn: none for a jet without them (revision 51) */
+  private afterburner = AFTERBURNER;
   private aircraftId: string | null = null;
   /** null until the jet models have loaded, so the generated model never flashes up first */
   private meshes: AircraftMeshes | null = null;
@@ -147,7 +150,9 @@ export class Showcase {
   private showAircraft(): void {
     if (!this.running || !this.meshes || this.aircraftId === null) return;
     if (this.model) this.renderer.scene.remove(this.model.root);
-    this.model = aircraftModelFor(getAircraft(this.aircraftId), this.meshes);
+    const config = getAircraft(this.aircraftId);
+    this.model = aircraftModelFor(config, this.meshes);
+    this.afterburner = hasAfterburner(config.physics) ? AFTERBURNER : 0;
     this.renderer.scene.add(this.model.root);
   }
 
@@ -199,7 +204,7 @@ export class Showcase {
     if (this.model) {
       this.model.root.position.copy(this.pose.position);
       this.model.root.quaternion.copy(this.pose.quaternion);
-      for (const flame of this.model.afterburners) setAfterburner(flame, AFTERBURNER, t);
+      for (const flame of this.model.afterburners) setAfterburner(flame, this.afterburner, t);
     }
     showcaseCameraPosition(t, this.pose, camera.position);
     camera.lookAt(this.pose.position);

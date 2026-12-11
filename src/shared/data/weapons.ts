@@ -1,3 +1,5 @@
+import type { AircraftPhysics } from './aircraft/types.ts';
+
 /**
  * The weapons the jets carry (spec §10). Since revision 30 they are the real weapons of the jets the roster is modelled
  * on, under their real names, carried in the real numbers (the loads are in each aircraft's data file). Calibres, rates
@@ -7,10 +9,10 @@
  */
 
 /**
- * Real aircraft guns: the M61 Vulcan (F-15C, F-16C; the lighter M61A2 in the F-22A), the F-35A's GAU-22/A and the
- * Su-27 family's and MiG-29's GSh-30-1.
+ * Real aircraft guns: the M61 Vulcan (F-15C, F-16C; the lighter M61A2 in the F-22A), the F-35A's GAU-22/A, the
+ * Su-27 family's and MiG-29's GSh-30-1, and the A-10C's GAU-8/A (revision 51).
  */
-export type CannonId = 'M61A1' | 'M61A2' | 'GAU-22/A' | 'GSh-30-1';
+export type CannonId = 'M61A1' | 'M61A2' | 'GAU-22/A' | 'GSh-30-1' | 'GAU-8/A';
 
 export interface CannonSpec {
   id: CannonId;
@@ -37,11 +39,16 @@ export const CANNONS: Readonly<Record<CannonId, CannonSpec>> = {
   'GAU-22/A': { id: 'GAU-22/A', calibreMm: 25, projectilesPerS: 55 / 3, roundsPerProjectile: 3, muzzleSpeedMs: 1040, damagePerProjectile: 14, dispersionMrad: 3, lifetimeS: 3, dragPerM: 3.6e-4 },
   // One barrel, 30 × 165 mm, up to 1,800 rounds a minute, about 860 m/s.
   'GSh-30-1': { id: 'GSh-30-1', calibreMm: 30, projectilesPerS: 15, roundsPerProjectile: 2, muzzleSpeedMs: 860, damagePerProjectile: 17.4, dispersionMrad: 3.5, lifetimeS: 3, dragPerM: 3.2e-4 },
+  // The A-10C's Avenger (revision 51): seven barrels, 30 × 173 mm, 3,900 rounds a minute (65 a second), about
+  // 1,010 m/s; 80% of its rounds fall within 5 mrad. A round hits as hard as the GSh-30-1's (the same 30 mm, the
+  // same game number per round); the rate of fire, more than twice the Russian gun's, is what makes it deadly.
+  'GAU-8/A': { id: 'GAU-8/A', calibreMm: 30, projectilesPerS: 65 / 4, roundsPerProjectile: 4, muzzleSpeedMs: 1010, damagePerProjectile: 34.8, dispersionMrad: 3, lifetimeS: 3, dragPerM: 2.8e-4 },
 };
 
 /** Real air-to-air missiles. */
-export type MissileId = 'AIM-9X' | 'AIM-120C' | 'AIM-120D' | 'R-73' | 'R-74M2' | 'R-27R' | 'R-77-1' | 'R-77M' | 'R-37M';
-export const MISSILE_IDS: readonly MissileId[] = ['AIM-9X', 'AIM-120C', 'AIM-120D', 'R-73', 'R-74M2', 'R-27R', 'R-77-1', 'R-77M', 'R-37M'];
+export type MissileId = 'AIM-9X' | 'AIM-120C' | 'AIM-120D' | 'R-73' | 'R-74M2' | 'R-27R' | 'R-77-1' | 'R-77M' | 'R-37M' | 'AIM-9M';
+/** Every missile, in the order the network sends them by (a new one goes last, so the others keep their numbers). */
+export const MISSILE_IDS: readonly MissileId[] = ['AIM-9X', 'AIM-120C', 'AIM-120D', 'R-73', 'R-74M2', 'R-27R', 'R-77-1', 'R-77M', 'R-37M', 'AIM-9M'];
 
 export interface MissileSpec {
   id: MissileId;
@@ -228,6 +235,26 @@ const AIM_9X: MissileSpec = {
   decoyChance: 0.15,
 };
 
+/**
+ * The AIM-9M Sidewinder (revision 51): the A-10C's self-defence missile, two on one pylon. A cooled seeker on a
+ * gimbal that looks only about 40° off the nose, helmet or not, and counter-countermeasures a step behind the R-73's
+ * successors; a little shorter-ranged than the R-73.
+ */
+const AIM_9M: MissileSpec = {
+  ...R_73,
+  id: 'AIM-9M',
+  name: 'AIM-9M',
+  lengthM: 2.87,
+  diameterM: 0.127,
+  maxRangeM: 6500,
+  offBoresightDeg: 40,
+  offBoresightHelmetDeg: 40,
+  lockRangeTailM: 8500,
+  lockRangeHeadOnM: 3500,
+  gimbalLimitDeg: 40,
+  decoyChance: 0.3,
+};
+
 /** The R-74M2 (izdeliye 760): the Su-57's R-73 for its side bays, with a seeker better against flares, more reach. */
 const R_74M2: MissileSpec = {
   ...R_73,
@@ -335,6 +362,7 @@ export const MISSILES: Readonly<Record<MissileId, MissileSpec>> = {
   'R-77-1': R_77_1,
   'R-77M': R_77M,
   'R-37M': R_37M,
+  'AIM-9M': AIM_9M,
 };
 
 /**
@@ -388,6 +416,19 @@ export const COUNTERMEASURES: CountermeasureSpec = { minIntervalS: 0.4, flareBur
 
 /** Throttle above which the engine is on afterburner (spec §5.3). */
 export const AFTERBURNER_THROTTLE = 0.9;
+
+/** Whether a jet's engines have afterburners: the A-10C's turbofans do not (revision 51). */
+export function hasAfterburner(p: Pick<AircraftPhysics, 'thrustMilN' | 'thrustAbN'>): boolean {
+  return p.thrustAbN > p.thrustMilN;
+}
+
+/**
+ * Whether a jet is on afterburner at this throttle, so it is seen further off and its heat draws infrared missiles.
+ * A jet without afterburners at full power is only at military power.
+ */
+export function onAfterburner(p: Pick<AircraftPhysics, 'thrustMilN' | 'thrustAbN'>, throttle: number): boolean {
+  return throttle > AFTERBURNER_THROTTLE && hasAfterburner(p);
+}
 
 export type BombId = 'FAB-500M-62';
 

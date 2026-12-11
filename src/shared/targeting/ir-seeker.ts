@@ -1,6 +1,6 @@
 import { Euler, Quaternion, Vector3 } from 'three';
 import type { MissileSpec } from '../data/weapons.ts';
-import { AFTERBURNER_THROTTLE } from '../data/weapons.ts';
+import { onAfterburner } from '../data/weapons.ts';
 import type { Terrain } from '../map/terrain.ts';
 import { DEG } from '../math/units.ts';
 import type { ControlInput } from '../physics/controls.ts';
@@ -46,7 +46,7 @@ export function irLockRange(spec: MissileSpec, fromPos: Vector3, target: SensedA
   // 1 when the shooter is straight behind the target, 0 when straight ahead of it.
   const tailness = len > 0 ? (1 - targetNose.dot(toTarget) / len) / 2 : 1;
   let range = spec.lockRangeHeadOnM + (spec.lockRangeTailM - spec.lockRangeHeadOnM) * tailness;
-  if (f.throttle > AFTERBURNER_THROTTLE) range *= spec.afterburnerRangeFactor;
+  if (onAfterburner(target.config.physics, f.throttle)) range *= spec.afterburnerRangeFactor;
   return range * target.config.sensors.irSignature;
 }
 

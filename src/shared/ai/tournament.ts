@@ -1,4 +1,4 @@
-import { listAircraft } from '../data/aircraft/registry.ts';
+import { listFighters } from '../data/aircraft/registry.ts';
 import type { MapDefinition } from '../data/maps/map-definition.ts';
 import type { Terrain } from '../map/terrain.ts';
 import { DIFFICULTIES, type DifficultyProfile } from './difficulty.ts';
@@ -21,10 +21,10 @@ export interface PairingResult {
   draws: number;
 }
 
-/** Each USA jet against each Russian jet. */
+/** Each USA fighter against each Russian fighter (the A-10C attack jet, revision 51, sits out). */
 export function allPairings(): [usa: string, russia: string][] {
   const out: [string, string][] = [];
-  for (const u of listAircraft('usa')) for (const r of listAircraft('russia')) out.push([u.id, r.id]);
+  for (const u of listFighters('usa')) for (const r of listFighters('russia')) out.push([u.id, r.id]);
   return out;
 }
 

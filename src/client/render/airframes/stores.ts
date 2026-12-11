@@ -69,6 +69,9 @@ function shapeOf(kind: MissileId | BombId | 'tank'): StoreShape {
   switch (kind) {
     case 'AIM-9X':
       return { length: L, radius: r, nose: 0.2, fins: [{ at: 0.95, root: 0.3, tip: 0.18, span: 0.05, sweep: 0.1 }, { at: L - 0.24, root: 0.22, tip: 0.12, span: 0.09, sweep: 0.08 }] };
+    case 'AIM-9M':
+      // Big pointed canards up front and wings with rollerons at the tail (revision 51).
+      return { length: L, radius: r, nose: 0.16, fins: [{ at: 0.42, root: 0.26, tip: 0.07, span: 0.12, sweep: 0.18 }, { at: L - 0.4, root: 0.38, tip: 0.18, span: 0.19, sweep: 0.16 }] };
     case 'AIM-120C':
     case 'AIM-120D':
       return { length: L, radius: r, nose: 0.42, fins: [{ at: 1.5, root: 0.48, tip: 0.1, span: 0.16, sweep: 0.36 }, { at: L - 0.42, root: 0.38, tip: 0.18, span: 0.16, sweep: 0.2 }] };

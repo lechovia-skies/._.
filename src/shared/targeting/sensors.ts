@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import type { AircraftConfig, TeamId } from '../data/aircraft/types.ts';
-import { AFTERBURNER_THROTTLE } from '../data/weapons.ts';
+import { onAfterburner } from '../data/weapons.ts';
 import type { Terrain } from '../map/terrain.ts';
 import { DEG } from '../math/units.ts';
 import type { FlightState } from '../physics/flight-model.ts';
@@ -51,7 +51,7 @@ export function detectContacts(observer: SensedAircraft, others: Iterable<Sensed
     toTarget.subVectors(t.flight.pos, o.pos);
     const rangeM = toTarget.length();
     const offNoseRad = rangeM > 0 ? nose.angleTo(toTarget) : 0;
-    const visualRange = t.flight.throttle > AFTERBURNER_THROTTLE ? VISUAL_RANGE_AFTERBURNER_M : VISUAL_RANGE_M;
+    const visualRange = onAfterburner(t.config.physics, t.flight.throttle) ? VISUAL_RANGE_AFTERBURNER_M : VISUAL_RANGE_M;
     const radarRange = sensors.radarRangeKm * 1000 * (1 - RADAR_STEALTH_EFFECT * t.config.sensors.stealth);
     let visual = rangeM <= visualRange;
     const radar = offNoseRad <= sensors.radarConeDeg * DEG && rangeM <= radarRange;

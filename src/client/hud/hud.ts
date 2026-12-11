@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { hasAfterburner } from '../../shared/data/weapons.ts';
 import { clamp, DEG, RAD } from '../../shared/math/units.ts';
 import { visionLoss } from '../../shared/physics/g-tolerance.ts';
 import { WARNING_CAPTIONS } from './captions.ts';
@@ -337,7 +338,9 @@ export class Hud {
     const h = 150;
     const y = this.height - 60 - h;
     ctx.strokeRect(x, y, 16, h);
-    const ab = t > 0.9;
+    // Past the notch: afterburner, or (revision 51) the stop of a jet without one, such as the A-10C.
+    const top = t > 0.9;
+    const ab = top && hasAfterburner(f.view.config.physics);
     ctx.save();
     ctx.fillStyle = ab ? AMBER : PRIMARY;
     ctx.globalAlpha = 0.75;
@@ -347,7 +350,7 @@ export class Hud {
     ctx.moveTo(x - 4, y + h * 0.1);
     ctx.lineTo(x + 20, y + h * 0.1);
     ctx.stroke();
-    ctx.fillText(ab ? 'AB' : `${Math.round((t / 0.9) * 100)}%`, x - 4, y + h + 22);
+    ctx.fillText(ab ? 'AB' : top ? 'MAX' : `${Math.round((t / 0.9) * 100)}%`, x - 4, y + h + 22);
     ctx.font = FONT_SMALL;
     ctx.fillText('THR', x - 2, y - 8);
     // Fuel (revision 16): amber from BINGO, red when the tank is dry.

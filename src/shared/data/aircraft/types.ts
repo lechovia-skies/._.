@@ -135,4 +135,9 @@ export interface AircraftConfig {
   performance: PerformanceTargets;
   /** a support aircraft the mode flies (Team Objective's Sentinel, M5): never offered to pilots or bots */
   support?: boolean;
+  /**
+   * a subsonic attack aircraft (revision 51, the A-10C): turbofans without afterburners, a straight wing and draggy
+   * stores, so its own ranges for power and drag; pilots and bots fly it like any other jet
+   */
+  attack?: boolean;
 }

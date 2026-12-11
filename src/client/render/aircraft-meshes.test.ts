@@ -43,7 +43,8 @@ describe('imported aircraft models', () => {
       for (const [x, y, z] of fit.nozzles) {
         expect(Math.abs(x)).toBeLessThan(0.25);
         expect(Math.abs(y)).toBeLessThan(0.15);
-        expect(z).toBeGreaterThan(0.2);
+        // The A-10C's nacelles sit over the rear fuselage, ahead of its tail (revision 51).
+        expect(z).toBeGreaterThan(0.1);
         expect(z).toBeLessThanOrEqual(0.5);
       }
     }

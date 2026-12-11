@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { blastDamage } from '../damage/damage.ts';
 import type { TeamId } from '../data/aircraft/types.ts';
 import { slotMissile } from '../data/loadout.ts';
-import { AFTERBURNER_THROTTLE, type CannonSpec, CANNONS, COUNTERMEASURES, MISSILES, missilesFor, type MissileSpec, PLAYER_GUN_REACH } from '../data/weapons.ts';
+import { type CannonSpec, CANNONS, COUNTERMEASURES, MISSILES, missilesFor, type MissileSpec, onAfterburner, PLAYER_GUN_REACH } from '../data/weapons.ts';
 import type { Terrain } from '../map/terrain.ts';
 import { type Approach, closestApproach } from '../math/closest-approach.ts';
 import type { Rng } from '../math/rng.ts';
@@ -161,7 +161,7 @@ export class Combat {
     if (chaff) st.chaff--;
     a.lastCountermeasureTick = host.tick;
     host.emit({ type: 'countermeasures', aircraftId: a.id, flare, chaff });
-    const afterburner = a.flight.throttle > AFTERBURNER_THROTTLE;
+    const afterburner = onAfterburner(a.config.physics, a.flight.throttle);
     for (const m of this.missiles) {
       // Each missile rolls against its own countermeasure: a flare for an infrared missile, chaff for a radar missile.
       if (m.targetId !== a.id || !(m.spec.guidance === 'ir' ? flare : chaff)) continue;

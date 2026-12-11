@@ -32,6 +32,9 @@ export function validateAircraftConfig(c: AircraftConfig): string[] {
   const twr = p.thrustAbN / (p.massKg * 9.80665);
   // Support aircraft (M5) are big, slow radar planes: their own ranges for size, power, agility and toughness.
   const big = c.support === true;
+  // Attack aircraft (revision 51) are subsonic: less power for their weight and more drag than a fighter.
+  const attack = c.attack === true;
+  const twrRange = big ? '0.15..0.6' : attack ? '0.3..0.8' : '0.8..1.4';
   const checks: Check[] = [
     [/^[a-z][a-z0-9-]*$/.test(c.id), 'id must be lowercase kebab-case'],
     [c.name.trim().length > 0, 'name must not be empty'],
@@ -39,8 +42,9 @@ export function validateAircraftConfig(c: AircraftConfig): string[] {
     [big ? inRange(p.wingAreaM2, 50, 500) : inRange(p.wingAreaM2, 15, 100), 'physics.wingAreaM2 must be 15..100 (support 50..500)'],
     [p.thrustMilN > 0, 'physics.thrustMilN must be > 0'],
     [p.thrustAbN >= p.thrustMilN, 'physics.thrustAbN must be >= thrustMilN'],
-    [big ? inRange(twr, 0.15, 0.6) : inRange(twr, 0.8, 1.4), `physics.thrustAbN gives thrust/weight ${twr.toFixed(2)}, must be 0.8..1.4 (support 0.15..0.6)`],
-    [inRange(p.cd0, 0.012, 0.04), 'physics.cd0 must be 0.012..0.04'],
+    [big ? inRange(twr, 0.15, 0.6) : attack ? inRange(twr, 0.3, 0.8) : inRange(twr, 0.8, 1.4), `physics.thrustAbN gives thrust/weight ${twr.toFixed(2)}, must be ${twrRange}`],
+    [inRange(p.cd0, 0.012, attack ? 0.08 : 0.04), 'physics.cd0 must be 0.012..0.04 (attack 0.012..0.08)'],
+    [!(big && attack), 'an aircraft is a support or an attack aircraft, not both'],
     [inRange(p.k, 0.05, 0.3), 'physics.k must be 0.05..0.3'],
     [inRange(p.clAlpha, 2, 6), 'physics.clAlpha must be 2..6'],
     [inRange(p.alphaMaxDeg, 10, 40), 'physics.alphaMaxDeg must be 10..40'],
@@ -60,8 +64,8 @@ export function validateAircraftConfig(c: AircraftConfig): string[] {
     [Number.isInteger(st.cannonRounds) && inRange(st.cannonRounds, 0, 2000), 'stores.cannonRounds must be an integer 0..2000'],
     [st.cannon in CANNONS, 'stores.cannon must be a known gun'],
     [validMissiles(st.missiles), `stores.missiles must name known missiles once each, 1..12 of each, at most ${MAX_MISSILE_SLOTS} types`],
-    [Number.isInteger(st.flares) && inRange(st.flares, 0, 200), 'stores.flares must be an integer 0..200'],
-    [Number.isInteger(st.chaff) && inRange(st.chaff, 0, 200), 'stores.chaff must be an integer 0..200'],
+    [Number.isInteger(st.flares) && inRange(st.flares, 0, 300), 'stores.flares must be an integer 0..300'],
+    [Number.isInteger(st.chaff) && inRange(st.chaff, 0, 300), 'stores.chaff must be an integer 0..300'],
     [
       !st.strike || (st.strike.bomb in BOMBS && Number.isInteger(st.strike.bombs) && inRange(st.strike.bombs, 1, 12) && validMissiles(st.strike.missiles)),
       'stores.strike must name a known bomb, 1..12 bombs and valid missiles',

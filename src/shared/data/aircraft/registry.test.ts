@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../math/rng.ts';
-import { fullName, getAircraft, listAircraft, opposingTeam, randomAircraft, sentinelFor } from './registry.ts';
+import { fullName, getAircraft, listAircraft, listFighters, opposingTeam, randomAircraft, sentinelFor } from './registry.ts';
 import { validateAircraftConfig } from './validate.ts';
 
 describe('aircraft registry', () => {
@@ -8,7 +8,7 @@ describe('aircraft registry', () => {
     expect(getAircraft('kestrel').name).toBe('F-16C');
     expect(getAircraft('kobchik').name).toBe('MiG-29');
     expect(fullName(getAircraft('kestrel'))).toBe('F-16C Fighting Falcon');
-    expect(listAircraft().map(fullName)).toEqual(['F-35A Lightning II', 'F-22A Raptor', 'F-16C Fighting Falcon', 'F-15C Eagle', 'Su-57 Felon', 'Su-35S Flanker-E', 'Su-30SM Flanker-H', 'MiG-29 Fulcrum']);
+    expect(listAircraft().map(fullName)).toEqual(['F-35A Lightning II', 'F-22A Raptor', 'F-16C Fighting Falcon', 'F-15C Eagle', 'A-10C Thunderbolt II', 'Su-57 Felon', 'Su-35S Flanker-E', 'Su-30SM Flanker-H', 'MiG-29 Fulcrum']);
     expect(getAircraft('sentinel-usa').name).toBe('E-3G');
   });
   it('throws for unknown ids', () => {
@@ -24,9 +24,12 @@ describe('aircraft registry', () => {
     expect(new Set(all.map((a) => a.id)).size).toBe(all.length);
     for (const a of all) expect(validateAircraftConfig(a)).toEqual([]);
   });
-  it('has the eight jets of the roster, four per team, in the spec order', () => {
-    expect(listAircraft('usa').map((a) => a.id)).toEqual(['shade', 'tempest', 'kestrel', 'condor']);
+  it('has the eight fighters of the roster, four per team, in the spec order, and the A-10C (revision 51)', () => {
+    expect(listAircraft('usa').map((a) => a.id)).toEqual(['shade', 'tempest', 'kestrel', 'condor', 'warthog']);
     expect(listAircraft('russia').map((a) => a.id)).toEqual(['prizrak', 'yastreb', 'sapsan', 'kobchik']);
+    expect(listFighters('usa').map((a) => a.id)).toEqual(['shade', 'tempest', 'kestrel', 'condor']);
+    expect(listFighters().length).toBe(8);
+    expect(listAircraft().filter((a) => a.attack).map((a) => a.id)).toEqual(['warthog']);
   });
 
   it('matches the roster table in the spec (§9.3, with the balance changes of revisions 10 and 30)', () => {
@@ -36,6 +39,8 @@ describe('aircraft registry', () => {
       tempest: [27000, 78, 225, 315, 155, 85, 50, 60, 0.8, 0.5],
       kestrel: [12000, 28, 76, 130, 180, 90, 35, 60, 0.15, 0],
       condor: [20500, 56, 128, 212, 135, 105, 55, 60, 0, 0],
+      // Revision 51: two TF34 turbofans and no afterburner, armour for 150 HP, a small ranging radar.
+      warthog: [18000, 47, 80.6, 80.6, 125, 150, 20, 30, 0, 0],
       prizrak: [26000, 78, 185, 300, 160, 95, 50, 75, 0.6, 1],
       yastreb: [25000, 62, 170, 285, 140, 100, 55, 60, 0.05, 1],
       sapsan: [26500, 62, 150, 243, 120, 100, 60, 60, 0, 0],
@@ -62,6 +67,7 @@ describe('aircraft registry', () => {
     expect(loads('tempest')).toEqual(['M61A2', 480, '2 AIM-9X, 6 AIM-120D', 24, 24, null]);
     expect(loads('kestrel')).toEqual(['M61A1', 511, '2 AIM-9X, 4 AIM-120D', 30, 60, null]);
     expect(loads('condor')).toEqual(['M61A1', 940, '4 AIM-9X, 4 AIM-120D', 60, 120, null]);
+    expect(loads('warthog')).toEqual(['GAU-8/A', 1174, '2 AIM-9M', 240, 240, null]);
     expect(loads('prizrak')).toEqual(['GSh-30-1', 150, '2 R-74M2, 4 R-77M', 21, 21, '4 FAB-500M-62 + 2 R-74M2']);
     expect(loads('yastreb')).toEqual(['GSh-30-1', 150, '2 R-73, 2 R-77-1, 2 R-37M', 48, 48, '6 FAB-500M-62 + 2 R-73, 2 R-77-1']);
     expect(loads('sapsan')).toEqual(['GSh-30-1', 150, '4 R-73, 4 R-27R', 48, 48, '6 FAB-500M-62 + 2 R-73, 2 R-27R']);
@@ -86,6 +92,9 @@ describe('aircraft registry', () => {
     const rng = new Rng(5);
     const picks = Array.from({ length: 200 }, () => randomAircraft('russia', rng).id);
     expect(new Set(picks)).toEqual(new Set(['prizrak', 'yastreb', 'sapsan', 'kobchik']));
+    // Bots fly fighters: the A-10C is left to pilots (revision 51).
+    const usa = new Rng(7);
+    expect(new Set(Array.from({ length: 200 }, () => randomAircraft('usa', usa).id))).toEqual(new Set(['shade', 'tempest', 'kestrel', 'condor']));
     const again = new Rng(5);
     expect(Array.from({ length: 200 }, () => randomAircraft('russia', again).id)).toEqual(picks);
   });

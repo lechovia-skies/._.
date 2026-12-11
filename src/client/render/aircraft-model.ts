@@ -333,7 +333,7 @@ export function buildAircraftModel(v: AircraftVisual, look: ModelLook = {}): Air
  * Adds a nozzle exit at each point (body metres) with an afterburner flame pointing aft. The flames start hidden;
  * SceneSync lights them with the throttle (effects/afterburner.ts).
  */
-export function addEngines(root: Object3D, exits: readonly Vector3[], nozzleRadiusM: number): Pick<AircraftModel, 'nozzles' | 'afterburners'> {
+export function addEngines(root: Object3D, exits: readonly Vector3[], nozzleRadiusM: number, flames = true): Pick<AircraftModel, 'nozzles' | 'afterburners'> {
   const nozzles: Object3D[] = [];
   const afterburners: Mesh[] = [];
   for (const point of exits) {
@@ -342,6 +342,8 @@ export function addEngines(root: Object3D, exits: readonly Vector3[], nozzleRadi
     exit.position.copy(point);
     root.add(exit);
     nozzles.push(exit);
+    // Engines without afterburners (revision 51, the A-10C's) get no flame.
+    if (!flames) continue;
     const flame = createAfterburner(nozzleRadiusM);
     exit.add(flame);
     afterburners.push(flame);

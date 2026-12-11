@@ -37,6 +37,8 @@ describe('weapon data (revision 30: the real weapons)', () => {
       ['M61A2', 20, 6000, 1030, 10.4],
       ['GAU-22/A', 25, 3300, 1040, 14],
       ['GSh-30-1', 30, 1800, 860, 17.4],
+      // Revision 51: the A-10C's seven-barrel 30 mm gun, at the real 3,900 rounds a minute.
+      ['GAU-8/A', 30, 3900, 1010, 34.8],
     ]);
     for (const c of Object.values(CANNONS)) {
       expect(c.lifetimeS).toBe(3);
@@ -95,7 +97,12 @@ describe('weapon data (revision 30: the real weapons)', () => {
       expect(MISSILES[id].name).toBe(id);
     }
     const ir = MISSILE_IDS.filter((id) => MISSILES[id].guidance === 'ir');
-    expect(ir).toEqual(['AIM-9X', 'R-73', 'R-74M2']);
+    expect(ir).toEqual(['AIM-9X', 'R-73', 'R-74M2', 'AIM-9M']);
+    // Revision 51: the A-10C's older AIM-9M sees less off the nose than the R-73; its IRCCM resists flares a little
+    // better, but not as well as the AIM-9X.
+    expect(MISSILES['AIM-9M'].offBoresightDeg).toBeLessThan(MISSILES['R-73'].offBoresightDeg);
+    expect(MISSILES['AIM-9M'].decoyChance).toBeLessThan(MISSILES['R-73'].decoyChance);
+    expect(MISSILES['AIM-9M'].decoyChance).toBeGreaterThan(MISSILES['AIM-9X'].decoyChance);
     // The AIM-9X looks furthest off the nose and resists flares best; the R-74M2 resists them better than the R-73.
     expect(MISSILES['AIM-9X'].offBoresightDeg).toBe(90);
     for (const id of ir) expect(MISSILES['AIM-9X'].decoyChance).toBeLessThanOrEqual(MISSILES[id].decoyChance);

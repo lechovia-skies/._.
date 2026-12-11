@@ -1,7 +1,7 @@
 # Lechovia Skies
 
 A browser-based flight-combat prototype. Two teams, **USA** and **Russia**, fly real fighter types (the F-22A, F-35A,
-F-16C, F-15C, Su-57, Su-35S, Su-30SM and MiG-29) with their real weapons, over a fictional landscape inspired by Poland. This repository is being built in milestones (see
+F-16C, F-15C, Su-57, Su-35S, Su-30SM and MiG-29, and the A-10C attack jet) with their real weapons, over a fictional landscape inspired by Poland. This repository is being built in milestones (see
 `docs/superpowers/specs/2026-09-29-poland-dogfight-design.md`).
 
 **Play it:** https://lechovia-skies.github.io/._./ (a computer with a keyboard and mouse, or an iPad or phone held
@@ -12,6 +12,10 @@ is rebuilt after every push ([Publish as a website](#publish-as-a-website)). The
 **Current milestone: M5 "Modes & polish"** (after M1a "Fly", M1b "Fight", M1d "Strike", M1c "Website basics", M2
 "Multiplayer", M3 "Roster & weapons" and M4 "World"). Online play (M2) was taken out again on 2026-10-02 and came back
 on 2026-10-08 without any server: the game still runs entirely in the browser.
+- **A-10C Thunderbolt II** (2026-12-11): the owner's A-10 model joins the USA side as a flyable attack jet, open
+  from the start: the 30 mm GAU-8/A with 1,174 rounds, two AIM-9M, armour, 240 flares and chaff, and no afterburner
+  (the throttle's top notch reads MAX). Slow (about 380 kt low down) but tough; the model keeps its full detail up
+  close, with lighter versions further away. AI pilots fly the fighters.
 - **Realistic terrain** (2026-12-06): farmland drawn as real-looking field systems that never repeat (long narrow
   strips, larger fields, balks, tracks, hedgerows), natural colours, forests in natural greens with soft edges, and
   haze that thins as you climb.
@@ -91,6 +95,7 @@ on 2026-10-08 without any server: the game still runs entirely in the browser.
   | Su-35S Flanker-E | GSh-30-1 30 mm, 150 | 2 R-73, 2 R-77-1, 2 R-37M | 48 / 48 |
   | Su-30SM Flanker-H | GSh-30-1 30 mm, 150 | 4 R-73, 4 R-27R | 48 / 48 |
   | MiG-29 Fulcrum | GSh-30-1 30 mm, 150 | 4 R-73, 2 R-27R | 30 / 30 |
+  | A-10C Thunderbolt II (2026-12-11) | GAU-8/A 30 mm, 1,174 | 2 AIM-9M | 240 / 240 |
 
   Each missile behaves like its namesake, at the game's scale: the AIM-9X locks 90° off the nose and shrugs off most
   flares; the R-27R is semi-active, so its launcher must hold you on radar until it hits and your RADAR LOCK warning
@@ -208,9 +213,10 @@ Earlier milestones:
   Broken, Overcast or Rain and a clock that runs one hour per minute, and campaign missions bring their own weather.
   Clouds hide jets from your eyes and from heat-seeking missiles, not from radar. At night towns, roads and runways light up and every jet shows navigation lights.
 - A **map screen** on M.
-- **Eight aircraft**, four per team: USA F-35A, F-22A, F-16C and F-15C; Russia Su-57, Su-35S, Su-30SM and
-  MiG-29, each with its own flight model, sensors, stores and strengths. The F-35A and the Su-57 wear the owner's
-  3D models (inspired by the F-35A and the Su-57); the others are generated with team paint schemes.
+- **Eight fighters**, four per team: USA F-35A, F-22A, F-16C and F-15C; Russia Su-57, Su-35S, Su-30SM and
+  MiG-29, each with its own flight model, sensors, stores and strengths, and since 2026-12-11 the USA's A-10C attack
+  jet. The F-35A, the Su-57 and the A-10C wear the owner's 3D models; the others are drawn in code with team paint
+  schemes.
 - The medium-range radar missile (key 2; the "Lance" until 2026-10-13) with radar locks, chaff, and a RADAR LOCK
   warning when an enemy radar locks on to you. AI pilots fly a mix of jets and use radar missiles beyond heat-seeker
   range.
@@ -457,11 +463,13 @@ three-view drawing, its paint and markings, its gear and hardpoints) and registe
 ### Using your own 3D model for an aircraft
 
 1. Put the original `.glb` file in `models-src/` (ignored by git) and add an entry for it to `MODELS` in
-   `tools/prepare-models.ts`: the file name, and the turns that bring its nose to −z with the wings level.
+   `tools/prepare-models.ts`: the file name, the turns that bring its nose to −z with the wings level and, for a
+   detailed model, its levels of detail (`lods`: the share of triangles each keeps) and texture size (`texturePx`).
 2. Run `node tools/prepare-models.ts`. It writes `src/client/assets/models/<aircraft id>.glb` (1 long, simplified,
-   1024 px WebP textures, meshopt-compressed).
-3. Import the file in `src/client/render/aircraft-meshes.ts` and add the nozzle positions to `IMPORTED_MODELS`.
-   The model is scaled to the aircraft's `visual.lengthM`.
+   WebP textures, meshopt-compressed; with `lods`, one group per level, `lod0` the nearest).
+3. Import the file in `src/client/render/aircraft-meshes.ts` and add the nozzle positions to `IMPORTED_MODELS`
+   (and `lodLengths`, the distances in jet lengths where the levels switch). The model is scaled to the aircraft's
+   `visual.lengthM`.
 
 ## Content note
 

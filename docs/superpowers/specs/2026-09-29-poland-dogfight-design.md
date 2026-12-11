@@ -1,4 +1,4 @@
-# Lechovia Skies — Design Spec (revision 50)
+# Lechovia Skies — Design Spec (revision 51)
 
 - **Date:** 2026-09-29
 - **Status:** Approved.
@@ -188,6 +188,9 @@
   - Revision 50 (2026-12-06): the owner found the terrain graphics poor and asked for realistic terrain (§15.4).
     Farmland is drawn as field systems that never repeat, the colours are natural (the stylized grade of revision 45
     is gone), forests are natural greens with wandering edges, and the haze thins with height.
+  - Revision 51 (2026-12-11): the owner sent a 3D model of the A-10 and asked for it in the game (§9.5). The A-10C
+    Thunderbolt II joins the USA side as a flyable attack jet, open from the start: the GAU-8/A gun, two AIM-9M, no
+    afterburner, armour. Its model keeps the owner's full detail, with lighter copies for distance (§15.4).
 - **Owner:** Hiroto Matsui
 - **Title:** Lechovia Skies (`lechovia-skies`); the working title until revision 19 was Contested Skies.
 
@@ -259,6 +262,7 @@ was built in M2 and removed again. Revision 28: online play is back, hosted in a
 | Offline team size | "Pilots per side" 1, 2 or 4 on the title screen: AI wingmen against as many AI pilots; Strike scales to 4 aircraft per pilot per team (revision 35: "Pilots" 2 to 10, so 1 to 5 a side) | M5, 2026-10-01 |
 | Free Flight online | No bots, no weapons, no drones; anyone in the room changes its weather and clock; "fly from here" on the map. Target drones are offline only | M5, 2026-10-01 |
 | Online play removed | The owner chose a static website with no server to run or pay for: online play and everything that served it are deleted; the site is published with GitHub Pages from every push | Owner request, 2026-10-02 |
+| A-10C | The owner's A-10 model (Tripo) becomes a ninth flyable jet: a USA attack aircraft outside the 4-a-side fighter roster, open from level 1, never flown by bots and left out of the balance tournament (§9.5) | Owner request, 2026-12-11 |
 
 ## 3. Goals and non-goals
 
@@ -693,6 +697,7 @@ change, so saves, campaigns and online rooms are unaffected; the names below are
 | Russia | **Prizrak** | Su-57 | Stealth fighter | Moderate stealth, 3-D thrust vectoring, widest radar cone, the R-77M and R-74M2 | Internal stores only (2 R-74M2 + 4 R-77M), 150 cannon rounds |
 | Russia | **Yastreb** | Su-35 | Supermaneuverable heavy | Best low-speed agility (3-D thrust vectoring), the long-range R-37M (2 R-73 + 2 R-77-1 + 2 R-37M) | No stealth, bleeds energy in sustained turns |
 | Russia | **Sapsan** | Su-30 | Two-seat multirole | Two-seat crew: fastest locks, 4 R-73 + 4 R-27R | Lowest acceleration, no stealth, semi-active R-27R |
+| USA | **A-10C Thunderbolt II** (revision 51, `warthog`) | A-10C | Attack aircraft (§9.5) | GAU-8/A 30 mm with 1,174 rounds, armour (most hit points), 240 flares and chaff, engines that hide their heat, slow and steady | Subsonic, no afterburner, only 2 AIM-9M, small ranging radar |
 | Russia | **Kobchik** | MiG-29 | Light fighter | Helmet sight: widest R-73 off-boresight and fastest R-73 lock; strong low-speed turn | Smallest radar, 4 R-73 + 2 semi-active R-27R, low hit points |
 
 ### 9.3 Initial physical parameters (tuned against performance targets in tests)
@@ -728,6 +733,7 @@ capacities where known, and stay at the game's earlier figure where not.
 | Yastreb (Su-35S) | GSh-30-1, 150 | 2 R-73 + 2 R-77-1 + 2 R-37M | 48 / 48 | 6 FAB-500M-62 + 2 R-73 + 2 R-77-1 | The air-combat load shown by Russian television (R-73 on the wing pylons, R-77 under the intakes, R-37M between the engines; Khibiny pods on the wingtips); 96 cartridges |
 | Sapsan (Su-30SM) | GSh-30-1, 150 | 4 R-73 + 4 R-27R | 48 / 48 | 6 FAB-500M-62 + 2 R-73 + 2 R-27R | As photographed over Syria; 96 cartridges |
 | Kobchik (MiG-29 9.12) | GSh-30-1, 150 | 4 R-73 + 2 R-27R | 30 / 30 | 4 FAB-500M-62 + 2 R-73 | Two R-27R inboard and four R-73 outboard; two BVP-30-26M dispensers of 30 |
+| A-10C (revision 51) | GAU-8/A 30 mm, 1,174 | 2 AIM-9M | 240 / 240 | — | USAF fact sheet (GAU-8/A, 1,174 rounds); a pair of AIM-9M on the self-defence rail, as A-10s usually fly; ALE-40/47 dispensers, about 480 cartridges, half each |
 
 The USAF carries the AIM-120D on its F-15C, F-16C, F-22A and F-35A, so every US jet does (the AIM-120C, the earlier
 standard, stays in the game as the reference missile). Where a published total of cartridges has no split, it is half
@@ -779,6 +785,38 @@ M 1.9–2.3 at 11 km and M 1.1–1.4 at sea level; instantaneous turn 20–27 °
     five minutes on one). Result: every pairing within 35–65% over seeds 1–300 (lowest Kestrel–Yastreb and
     Tempest–Yastreb 38%, highest Shade–Kobchik 61%) and over seeds 1001–1300 (36% to 61%).
 
+### 9.5 Attack aircraft: the A-10C (revision 51)
+
+The owner sent a 3D model of the A-10 (Tripo) and asked for it in the game. The A-10C Thunderbolt II (id `warthog`)
+flies for the USA as an **attack aircraft** (`attack: true`), outside the eight-fighter roster of §9.2:
+
+- **Open from the start** (pilot level 1, a starter jet in the hangar), so the owner can fly it at once.
+- **Pilots only:** bots fly fighters (`listFighters`: the roster less attack aircraft), so a bot team is never
+  weakened by a gun jet in a dogfight; the balance tournament (§9.4) pairs fighters only. Free Flight's target drones
+  take every jet in turn, the A-10C included.
+- **Data** (`src/shared/data/aircraft/warthog.ts`): 18,000 kg, 47 m² wing, two TF34 turbofans of 40.3 kN each and
+  no afterburner (military and full thrust are the same 80.6 kN), CD0 .07 and K .061 (straight wing, pylons,
+  pods and gear fairings), CLα 5.0, α_max 17° / limiter 22°, +7.3 / −3 G, roll 125 °/s, pitch 24 °/s, 4,990 kg of
+  fuel, departure resistance 0.9. Radar 20 km / ±30° (a ranging radar for the gun, no stealth), IR signature 0.6
+  (the engines sit high, shielded by the tail and the wings), helmet sight, 150 hit points (the titanium tub), hit
+  radius 8 m. HUD in knots and feet.
+- **Performance** (tests): top speed M 0.80 at 11 km and M 0.59 at sea level (real: 381 kt, about M 0.58),
+  instantaneous turn 20 °/s at 170 m/s, 1 G stall 64 m/s. Validation lets attack aircraft have a thrust-to-weight of
+  0.3–0.8 and CD0 up to .08; one jet is support or attack, never both; flares and chaff up to 300.
+- **No afterburner** (`hasAfterburner`: AB thrust above military): the throttle's top notch is full power; the HUD
+  and touch throttle read MAX in green, not AB in amber; the take-off hint asks for full power; no flame at the nozzles
+  (title screen, hangar and in flight); the camera's afterburner shake never comes; and every heat rule that keys off the
+  afterburner (a seeker's lock range, the decoy chance of flares, visual detection range) reads it as off
+  (`onAfterburner`). The jet starts in the air at 180 m/s, its cruise, not the fighters' 250 m/s
+  (`SUBSONIC_SPAWN_SPEED`).
+- **The GAU-8/A Avenger** (§10.1): 3,900 rounds a minute (16.25 projectiles a second of 4 rounds), 1,010 m/s, the same
+  damage per round as the GSh-30-1 (8.7) and 3 mrad dispersion, 1,174 rounds: some 18 seconds of fire.
+- **The AIM-9M** (§10.2): the R-73's airframe and motor with a ±40° seeker (off-boresight and gimbal, no helmet
+  cueing), lock range 8.5 km tail / 3.5 km head-on, flares fool it 30%, 6.5 km launch range for bots. It goes last in
+  the network's missile list, so the codes of the others do not change.
+- **Model** (§15.4): the owner's model at full detail with three levels of detail; the nozzles of the engine pods are
+  where the afterburner points would be, and the cockpit view sits at the canopy.
+
 ## 10. Weapons, targeting and countermeasures
 
 Until revision 30 the weapons were gameplay abstractions with fictional names (the RC-20, RC-25 and HC-30 guns, the
@@ -795,14 +833,14 @@ Projectiles inherit the shooter's velocity and feel gravity and drag. Each simul
 rounds to keep entity counts low. Hit test: the projectile's swept segment against each enemy's hit sphere (lag-
 compensated in multiplayer). There is no friendly fire.
 
-| | M61A1 / M61A2 (F-15C, F-16C / F-22A) | GAU-22/A (F-35A) | GSh-30-1 (Russian jets) |
-|---|---|---|---|
-| Calibre, barrels | 20 × 102 mm, six | 25 × 137 mm, four | 30 × 165 mm, one |
-| Rate of fire (projectiles/s × rounds each) | 6,000 rpm (25 × 4) | 3,300 rpm (18.3 × 3) | 1,800 rpm (15 × 2) |
-| Muzzle velocity (m/s) | 1,030 | 1,040 | 860 |
-| Damage per projectile | 10.4 | 14.0 | 17.4 |
-| Dispersion σ (mrad) | 2.5 | 3.0 | 3.5 |
-| Lifetime (s) | 3 | 3 | 3 |
+| | M61A1 / M61A2 (F-15C, F-16C / F-22A) | GAU-22/A (F-35A) | GSh-30-1 (Russian jets) | GAU-8/A (A-10C, revision 51) |
+|---|---|---|---|---|
+| Calibre, barrels | 20 × 102 mm, six | 25 × 137 mm, four | 30 × 165 mm, one | 30 × 173 mm, seven |
+| Rate of fire (projectiles/s × rounds each) | 6,000 rpm (25 × 4) | 3,300 rpm (18.3 × 3) | 1,800 rpm (15 × 2) | 3,900 rpm (16.25 × 4) |
+| Muzzle velocity (m/s) | 1,030 | 1,040 | 860 | 1,010 |
+| Damage per projectile | 10.4 | 14.0 | 17.4 | 34.8 |
+| Dispersion σ (mrad) | 2.5 | 3.0 | 3.5 | 3.0 |
+| Lifetime (s) | 3 | 3 | 3 | 3 |
 
 The last projectile of a magazine stands for the rounds left (511 is not a multiple of 4), with its damage in
 proportion. (Before revision 30: the RC-20, RC-25 and HC-30, with the same numbers except 1,000 and 880 m/s and the
@@ -835,6 +873,7 @@ straight-line distance flown from 250 m/s at 6 km; real ranges for comparison):
 |---|---|---|---|---|
 | AIM-9X Block II | Tempest, Kestrel, Condor | imaging infrared | looks and turns its seeker 90° off the nose (±90° off-boresight and gimbal), flares fool it 15% (R-73: 35%), lock range 10 km tail / 4.5 km head-on | 13.7 km (real about 35 km) |
 | R-73 | Yastreb, Sapsan, Kobchik | infrared | the reference | 13.7 km (real about 30 km) |
+| AIM-9M (revision 51) | A-10C | infrared | an older seeker: ±40° off-boresight and gimbal, no helmet cueing, flares fool it 30%, lock range 8.5 km tail / 3.5 km head-on | 13.7 km (real about 18 km) |
 | R-74M2 | Prizrak | infrared | better seeker against flares (20%) and a longer burn (6 s), lock range 10 / 4.5 km | 14.9 km (real about 40 km) |
 | AIM-120C | (reference) | active radar | the reference | 32 km (real about 105 km) |
 | AIM-120D | Shade, Tempest, Kestrel, Condor | active radar | GPS-aided, two-way datalink: 12 s burn, 90 s flight, chaff fools it 20% | 47 km (real about 160 km) |
@@ -1684,6 +1723,22 @@ chase views at other distances. There is no free camera.
     instead of a soft blob, shaded in a stylized way (lit tops, cool
     undersides, a smooth step between; the whole cloud's light from top to bottom counts for more than each puff's
     own, so stacked puffs read as one cloud), and mirrored at random so neighbouring puffs differ.
+- **Revision 51, the owner's A-10 model** (the owner sent `A10.glb` and asked for the plane in the game, §9.5):
+  - The source (Tripo, 12 MB): 226,606 triangles in one mesh with 4096 px base colour, roughness-metalness and normal
+    maps, the nose toward +z. It comes with its pylons, stores, gun and the A-10's half-exposed wheels.
+  - `tools/prepare-models.ts` keeps it detailed (after revision 49's lesson, where heavy cuts made the owner's jets
+    look rough): it turns the nose to −z (yaw 180°) and fits it to one unit long, then builds **levels of detail** in
+    the file, groups `lod0` (50%, 113,302 triangles, so close up it looks like the original), `lod1` (10%, 22,660) and
+    `lod2` (2.5%, 5,662), each simplified from the source with meshoptimizer; the textures stay 2048 px (WebP: base
+    136 kB, roughness-metalness 95 kB, normal 46 kB). The file is 1.5 MB. A model may list its levels and texture
+    size (`lods`, `texturePx`); the F-35A and Su-57 models keep one level and 1024 px until the originals come back.
+  - The client (`aircraft-meshes.ts`) builds a three.js `LOD` from the groups and switches at 2.5 and 10 jet lengths
+    (40 m and 163 m for the A-10C), with 10% hysteresis so a jet at the threshold never flickers. The model scales to
+    the A-10C's 16.26 m; its span reads 16.0 m (the model's wings are a little short of the real 17.53 m).
+  - Engine nozzles at the back of the two pods (±0.072, 0.04, 0.135 of the length, radius 0.03): where a fighter's
+    afterburner would be; the A-10C has none, so no flame is built (`addEngines(…, flames = false)`).
+  - Cockpit view: the eye 0.068 above the model's centre and 0.335 ahead, under the canopy, with the generic cockpit
+    (§15.1) fitted to the sill and canopy width measured from the mesh.
 - **Revision 50, realistic terrain** (the owner: the terrain graphics are poor; make it realistic):
   - Why it looked poor: one 18 km farmland photo was tiled across the 200 km map (mirrored and mixed with a turned
     copy), so its fields repeated and its own forests, valleys and villages matched nothing in the game; revision 45

@@ -8,10 +8,11 @@ import { shade } from './shade.ts';
 import { tempest } from './tempest.ts';
 import type { AircraftConfig, TeamId } from './types.ts';
 import { assertValidAircraftConfig } from './validate.ts';
+import { warthog } from './warthog.ts';
 import { yastreb } from './yastreb.ts';
 
 /** Add new aircraft here — no other code changes are needed. The order is the title screen's (spec §9.2). */
-const ALL: readonly AircraftConfig[] = [shade, tempest, kestrel, condor, prizrak, yastreb, sapsan, kobchik];
+const ALL: readonly AircraftConfig[] = [shade, tempest, kestrel, condor, warthog, prizrak, yastreb, sapsan, kobchik];
 /** Aircraft the modes fly themselves (M5): never in the roster pilots and bots choose from. */
 const SUPPORT: readonly AircraftConfig[] = [sentinelUsa, sentinelRussia];
 
@@ -47,9 +48,17 @@ export function listAircraft(team?: TeamId): AircraftConfig[] {
   return ALL.filter((c) => team === undefined || c.team === team);
 }
 
-/** A random jet of `team`, so bots fly a mix of the roster. Pass the simulation's seeded Rng to stay deterministic. */
+/** The fighters of `team`: the roster less the attack aircraft (revision 51, A-10C), which pilots pick themselves. */
+export function listFighters(team?: TeamId): AircraftConfig[] {
+  return listAircraft(team).filter((c) => !c.attack);
+}
+
+/**
+ * A random fighter of `team`, so bots fly a mix of the roster; the A-10C is left to pilots, so a bot team
+ * is never weakened by a gun jet in a dogfight. Pass the simulation's seeded Rng to stay deterministic.
+ */
 export function randomAircraft(team: TeamId, rng: { int(n: number): number }): AircraftConfig {
-  const jets = listAircraft(team);
+  const jets = listFighters(team);
   if (jets.length === 0) throw new Error(`No aircraft is registered for team ${team}`);
   return jets[rng.int(jets.length)];
 }
