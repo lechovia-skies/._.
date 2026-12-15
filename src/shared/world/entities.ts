@@ -34,6 +34,8 @@ export interface AircraftEntity extends CreditRecord {
   team: TeamId;
   config: AircraftConfig;
   isBot: boolean;
+  /** a target drone (M5): unarmed, so even a transport's tail gunner (revision 54) holds fire */
+  drone: boolean;
   flight: FlightState;
   /** position at the start of the current tick, for swept hit tests */
   readonly prevPos: Vector3;
@@ -100,6 +102,8 @@ export interface NewAircraft {
   isBot: boolean;
   flight: FlightState;
   spawnSlot: number;
+  /** see AircraftEntity.drone; false when left out */
+  drone?: boolean;
   /** see AircraftEntity.strike; false when left out */
   strike?: boolean;
   start?: SpawnStart;
@@ -113,6 +117,7 @@ export function createAircraftEntity(n: NewAircraft): AircraftEntity {
     team: n.team,
     config: n.config,
     isBot: n.isBot,
+    drone: n.drone ?? false,
     flight: n.flight,
     prevPos: n.flight.pos.clone(),
     input: neutralInput(0.8),

@@ -31,6 +31,12 @@ export interface AircraftPhysics {
   fuelKg: number;
   /** 0 … 1: how hard a stall at low speed turns into a spin, and how quickly the jet recovers (revision 16) */
   departureResistance: number;
+  /**
+   * Turboprops only (revision 54): the propellers give their full (static) thrust up to this Mach; above it their
+   * constant power makes the thrust fall as propellerMach / Mach, and the engines burn far less fuel than a jet's.
+   * Absent for jets.
+   */
+  propellerMach?: number;
 }
 
 export interface AircraftSensors {
@@ -64,6 +70,11 @@ export interface AircraftStores {
   chaff: number;
   /** Strike attackers carry this instead: bombs, and missiles kept for self-defence; none if the jet never bombs */
   strike?: StrikeLoad;
+  /**
+   * where the gun is when it is not in the nose: 'tail', a turret a gunner fires by himself at enemies behind
+   * (revision 54, the An-12); the pilot's trigger does nothing
+   */
+  turret?: 'tail';
 }
 
 export interface StrikeLoad {
@@ -91,7 +102,8 @@ export interface AircraftVisual {
   tail: TailType;
   tailHeightM: number;
   canards: boolean;
-  engines: 1 | 2;
+  /** four for the An-12's turboprops (revision 54; only imported models have four) */
+  engines: 1 | 2 | 4;
   colors: { primary: string; secondary: string; accent: string };
   /** distance between twin engine centrelines (default 1.25 × fuselage radius) */
   engineSpacingM?: number;
@@ -140,4 +152,9 @@ export interface AircraftConfig {
    * stores, so its own ranges for power and drag; pilots and bots fly it like any other jet
    */
   attack?: boolean;
+  /**
+   * a transport aircraft (revision 54, the An-12): big, slow, four turboprops and no afterburner, so the support
+   * aircraft's ranges for size and agility; pilots fly it, bots do not
+   */
+  transport?: boolean;
 }

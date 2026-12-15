@@ -1,4 +1,5 @@
 import { condor } from './condor.ts';
+import { cub } from './cub.ts';
 import { kestrel } from './kestrel.ts';
 import { kobchik } from './kobchik.ts';
 import { prizrak } from './prizrak.ts';
@@ -12,7 +13,7 @@ import { warthog } from './warthog.ts';
 import { yastreb } from './yastreb.ts';
 
 /** Add new aircraft here — no other code changes are needed. The order is the title screen's (spec §9.2). */
-const ALL: readonly AircraftConfig[] = [shade, tempest, kestrel, condor, warthog, prizrak, yastreb, sapsan, kobchik];
+const ALL: readonly AircraftConfig[] = [shade, tempest, kestrel, condor, warthog, prizrak, yastreb, sapsan, kobchik, cub];
 /** Aircraft the modes fly themselves (M5): never in the roster pilots and bots choose from. */
 const SUPPORT: readonly AircraftConfig[] = [sentinelUsa, sentinelRussia];
 
@@ -48,14 +49,17 @@ export function listAircraft(team?: TeamId): AircraftConfig[] {
   return ALL.filter((c) => team === undefined || c.team === team);
 }
 
-/** The fighters of `team`: the roster less the attack aircraft (revision 51, A-10C), which pilots pick themselves. */
+/**
+ * The fighters of `team`: the roster less the attack aircraft (revision 51, A-10C) and transports (revision 54,
+ * An-12), which pilots pick themselves.
+ */
 export function listFighters(team?: TeamId): AircraftConfig[] {
-  return listAircraft(team).filter((c) => !c.attack);
+  return listAircraft(team).filter((c) => !c.attack && !c.transport);
 }
 
 /**
- * A random fighter of `team`, so bots fly a mix of the roster; the A-10C is left to pilots, so a bot team
- * is never weakened by a gun jet in a dogfight. Pass the simulation's seeded Rng to stay deterministic.
+ * A random fighter of `team`, so bots fly a mix of the roster; the A-10C and the An-12 are left to pilots, so a bot
+ * team is never weakened by a gun jet or a transport in a dogfight. Pass the simulation's seeded Rng to stay deterministic.
  */
 export function randomAircraft(team: TeamId, rng: { int(n: number): number }): AircraftConfig {
   const jets = listFighters(team);

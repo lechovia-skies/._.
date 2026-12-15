@@ -51,13 +51,20 @@ export function thrustNewtons(
 ): number {
   const t = clamp(throttle, 0, 1);
   const base = t <= 0.9 ? p.thrustMilN * lerp(0.05, 1, t / 0.9) : lerp(p.thrustMilN, p.thrustAbN, (t - 0.9) / 0.1);
-  return base * Math.pow(sigma, 0.75) * (1 + 0.2 * mach * (1 - sigma)) * thrustScale;
+  return base * Math.pow(sigma, 0.75) * (1 + 0.2 * mach * (1 - sigma)) * propellerLapse(p, mach) * thrustScale;
+}
+
+/** A turboprop's thrust share at this Mach (revision 54): all of it up to `propellerMach`, then constant power. */
+export function propellerLapse(p: Pick<AircraftPhysics, 'propellerMach'>, mach: number): number {
+  return p.propellerMach === undefined || mach <= p.propellerMach ? 1 : p.propellerMach / mach;
 }
 
 /** Fuel per newton-second of thrust up to military power: about 0.75 lb/lbf/h (revision 16). */
 export const TSFC_MIL = 2.1e-5;
 /** Fuel per newton-second of the afterburner's extra thrust, which is about five times as thirsty. */
 export const TSFC_AB = 1.05e-4;
+/** A turboprop's fuel flow as a share of a jet's with the same static thrust (revision 54): about 0.25 kg/(hp·h). */
+export const PROPELLER_FUEL_SHARE = 0.3;
 /** Even at idle the engines burn this share of their military-power flow. */
 const IDLE_FLOW_SHARE = 0.08;
 
@@ -65,7 +72,7 @@ const IDLE_FLOW_SHARE = 0.08;
 export function fuelFlowKgS(throttle: number, p: AircraftPhysics, sigma: number, mach: number, thrustScale = 1): number {
   const t = clamp(throttle, 0, 1);
   const air = Math.pow(sigma, 0.75) * (1 + 0.2 * mach * (1 - sigma)) * thrustScale;
-  const milFlow = TSFC_MIL * p.thrustMilN;
+  const milFlow = TSFC_MIL * p.thrustMilN * (p.propellerMach === undefined ? 1 : PROPELLER_FUEL_SHARE);
   if (t <= 0.9) return Math.max(IDLE_FLOW_SHARE * milFlow, milFlow * lerp(0.05, 1, t / 0.9)) * air;
   const extra = (p.thrustAbN - p.thrustMilN) * ((t - 0.9) / 0.1);
   return (milFlow + TSFC_AB * extra) * air;

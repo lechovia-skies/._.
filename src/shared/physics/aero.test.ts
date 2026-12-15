@@ -3,7 +3,18 @@ import { kestrel } from '../data/aircraft/kestrel.ts';
 import { listAircraft } from '../data/aircraft/registry.ts';
 import { hasAfterburner } from '../data/weapons.ts';
 import { DEG } from '../math/units.ts';
-import { cornerSpeed, dragCoefficient, fuelFlowKgS, liftCoefficient, stallSpeed, thrustNewtons, trimAlpha, waveDragFactor } from './aero.ts';
+import {
+  cornerSpeed,
+  dragCoefficient,
+  fuelFlowKgS,
+  liftCoefficient,
+  PROPELLER_FUEL_SHARE,
+  propellerLapse,
+  stallSpeed,
+  thrustNewtons,
+  trimAlpha,
+  waveDragFactor,
+} from './aero.ts';
 
 const p = kestrel.physics;
 
@@ -81,6 +92,21 @@ describe('thrustNewtons', () => {
   });
 });
 
+describe('turboprops (revision 54)', () => {
+  const prop = { ...p, thrustAbN: p.thrustMilN, propellerMach: 0.2 };
+  it('give full thrust up to propellerMach, then constant power: thrust falls as 1 / Mach', () => {
+    expect(propellerLapse(p, 0.9)).toBe(1);
+    expect(propellerLapse(prop, 0.1)).toBe(1);
+    expect(propellerLapse(prop, 0.4)).toBeCloseTo(0.5, 6);
+    expect(thrustNewtons(1, prop, 1, 0.1)).toBeCloseTo(76000, 6);
+    expect(thrustNewtons(1, prop, 1, 0.4)).toBeCloseTo(38000, 6);
+  });
+  it('burn PROPELLER_FUEL_SHARE of the fuel of a jet with the same static thrust, whatever the speed', () => {
+    expect(fuelFlowKgS(0.9, prop, 1, 0)).toBeCloseTo(PROPELLER_FUEL_SHARE * fuelFlowKgS(0.9, p, 1, 0), 6);
+    expect(fuelFlowKgS(0.9, prop, 1, 0.5)).toBeCloseTo(fuelFlowKgS(0.9, prop, 1, 0), 6);
+  });
+});
+
 describe('fuelFlowKgS (revision 16)', () => {
   it('burns about 1.6 kg/s at military power and 7.4 kg/s in full afterburner (Kestrel, sea level)', () => {
     expect(fuelFlowKgS(0.9, p, 1, 0)).toBeCloseTo(1.6, 1);
@@ -105,7 +131,9 @@ describe('fuelFlowKgS (revision 16)', () => {
         // Revision 51: the A-10C has no afterburner, so full power is military power and it lasts.
         expect(ab, c.id).toBeCloseTo(mil, 6);
         expect(mil, c.id).toBeGreaterThan(25);
-        expect(mil, c.id).toBeLessThan(90);
+        // Revision 54: the An-12's turboprops last two hours and more.
+        expect(mil, c.id).toBeLessThan(c.transport ? 240 : 90);
+        if (c.transport) expect(mil, c.id).toBeGreaterThan(90);
         continue;
       }
       expect(ab, c.id).toBeGreaterThan(5);

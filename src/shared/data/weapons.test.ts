@@ -39,6 +39,8 @@ describe('weapon data (revision 30: the real weapons)', () => {
       ['GSh-30-1', 30, 1800, 860, 17.4],
       // Revision 51: the A-10C's seven-barrel 30 mm gun, at the real 3,900 rounds a minute.
       ['GAU-8/A', 30, 3900, 1010, 34.8],
+      // Revision 54: the An-12's tail turret, two AM-23 at 1,250 rounds a minute each.
+      ['AM-23', 23, 2500, 690, 20.8],
     ]);
     for (const c of Object.values(CANNONS)) {
       expect(c.lifetimeS).toBe(3);

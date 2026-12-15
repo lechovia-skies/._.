@@ -273,6 +273,7 @@ export class World implements ModeDirector, CombatHost, BotWorld {
       team: spec.team,
       config,
       isBot: true,
+      drone: true,
       flight,
       spawnSlot: -1,
     });

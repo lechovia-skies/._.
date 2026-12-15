@@ -23,6 +23,7 @@ import { incomingMissileWarning } from '../../shared/targeting/warnings.ts';
 import { advanceProjectile, createProjectile, type Projectile, projectileVelocity } from '../../shared/weapons/cannon.ts';
 import { assistedAim, gunAssistPull, GUN_ASSIST_RANGE_M } from '../../shared/weapons/gun-assist.ts';
 import { leadDirection } from '../../shared/weapons/lead.ts';
+import { tailGunAim, tailGunOrigin } from '../../shared/weapons/tail-gunner.ts';
 import type { StoresState } from '../../shared/world/entities.ts';
 import type { GameEvent } from '../../shared/world/events.ts';
 import { type FlyContext, flyTick } from '../../shared/world/fly.ts';
@@ -262,6 +263,7 @@ export class NetworkSession implements GameSession {
   private readonly lead = new Vector3();
   private readonly solution = new Vector3();
   private readonly aim = new Vector3();
+  private readonly muzzle = new Vector3();
 
   /**
    * Opens the session: sends hello, and on the host's welcome loads the room's map, then resolves; messages that
@@ -530,7 +532,9 @@ export class NetworkSession implements GameSession {
       this.predictedHistory.set(this.seq, this.predicted.pos.clone());
       if (this.predictedHistory.size > 300) this.predictedHistory.delete(this.seq - 300);
       me.stores.fuelKg = this.jet.stores.fuelKg;
-      this.fireTracers(me, input.fireCannon && me.stores.cannonRounds > 0, this.predicted, true);
+      // A tail turret (revision 54) fires when its gunner does, as the host reports, not on the trigger.
+      const firing = me.config.stores.turret ? me.firingCannon : input.fireCannon && me.stores.cannonRounds > 0;
+      this.fireTracers(me, firing, this.predicted, true);
     }
     for (const a of this.aircraft.values()) {
       if (!a.isLocal) this.fireTracers(a, a.alive && a.firingCannon, a.flight, false);
@@ -557,13 +561,22 @@ export class NetworkSession implements GameSession {
     const spec = CANNONS[a.config.stores.cannon];
     a.cannonAccumulator += spec.projectilesPerS * DT;
     const density = atmosphere(flight.pos.y).density;
+    // A tail gunner's rounds (revision 54) leave the turret toward the enemy behind, as drawn here.
+    const turret = a.config.stores.turret === 'tail';
+    const muzzle = turret ? tailGunOrigin(flight, a.config.visual.lengthM, this.muzzle) : null;
     // The own rounds bend toward a firing solution as the host's do, from what this pilot sees.
-    const aim = local ? this.gunAim(a, flight, spec, density) : null;
+    const aim = turret ? this.turretAim(a, flight, spec, density) : local ? this.gunAim(a, flight, spec, density) : null;
     while (a.cannonAccumulator >= 1) {
       a.cannonAccumulator -= 1;
       if (this.tracers.length >= MAX_TRACERS) this.tracers.shift();
-      this.tracers.push(createProjectile(this.nextTracerId++, { id: a.id, team: a.team, flight }, spec, this.rng, density, aim));
+      this.tracers.push(createProjectile(this.nextTracerId++, { id: a.id, team: a.team, flight }, spec, this.rng, density, aim, muzzle));
     }
+  }
+
+  /** The tail gunner's firing solution (revision 54) on the enemies as drawn here; straight aft with none in reach. */
+  private turretAim(a: NetAircraft, f: FlightState, spec: CannonSpec, density: number): Vector3 {
+    const locate = (t: NetAircraft) => (t.alive && t.team !== a.team ? { pos: t.position, vel: t.flight.vel } : null);
+    return tailGunAim(f, a.config.visual.lengthM, this.aircraft.values(), locate, spec, density, this.aim) ?? this.aim.set(0, 0, 1).applyQuaternion(f.quat);
   }
 
   /** The player's gun aim assist (revision 20), on the enemies as drawn here. */

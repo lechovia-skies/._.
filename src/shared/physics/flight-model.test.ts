@@ -71,12 +71,14 @@ describe.each(listAircraft().map((c) => [c.id, c] as const))('flight model: %s',
   });
 
   it('is lift-limited at low speed', () => {
-    const s = level(120, 1000, 1);
+    // A transport (revision 54) stalls at about 70 m/s and pulls only 3 G: it is lift-limited lower down.
+    const slow = c.transport ? 90 : 120;
+    const s = level(slow, 1000, 1);
     let maxG = 0;
     fly(s, c, 3, { pitch: 1, throttle: 1 }, (st) => (maxG = Math.max(maxG, st.gLoad)));
-    // Full lift at 120 m/s gives (v / stall speed)² G, well short of the G limit.
-    const liftLimitG = (120 / stallSpeed(p, atmosphere(1000).density)) ** 2;
-    expect(maxG).toBeLessThan(Math.min(p.gMax - 2, liftLimitG * 1.2));
+    // Full lift at this speed gives (v / stall speed)² G, well short of the G limit.
+    const liftLimitG = (slow / stallSpeed(p, atmosphere(1000).density)) ** 2;
+    expect(maxG).toBeLessThan(Math.min(p.gMax - (c.transport ? 1 : 2), liftLimitG * 1.2));
   });
 
   it('stalls and sinks below stall speed', () => {
@@ -99,6 +101,17 @@ describe.each(listAircraft().map((c) => [c.id, c] as const))('flight model: %s',
   });
 
   it('bleeds energy in a hard turn', () => {
+    if (c.transport) {
+      // A transport's 3 G turn at its cruising speed costs less, but still more than flying straight (revision 54).
+      const turn = level(150, 1000, 0.9);
+      const straight = level(150, 1000, 0.9);
+      const e0 = energyHeight(turn);
+      fly(turn, c, 5, { pitch: 1, throttle: 0.9 });
+      fly(straight, c, 5, { throttle: 0.9 });
+      expect(energyHeight(straight) - energyHeight(turn)).toBeGreaterThan(25);
+      expect(e0 - energyHeight(turn)).toBeGreaterThan(-20);
+      return;
+    }
     const s = level(250, 1000, 0.9);
     const e0 = energyHeight(s);
     fly(s, c, 5, { pitch: 1, throttle: 0.9 });
@@ -121,16 +134,16 @@ describe.each(listAircraft().map((c) => [c.id, c] as const))('flight model: %s',
     expect(s.angVel.length()).toBeGreaterThan(0.8 * p.maxRollRateDegS * DEG);
   });
 
-  it('takes 1.2 to 2 seconds to roll inverted with full stick', () => {
+  it('takes 1.2 to 2 seconds to roll inverted with full stick (a transport 3.5 to 6)', () => {
     const s = level(250, 3000, 0.8);
     const up = new Vector3();
     let t = 0;
-    while (up.set(0, 1, 0).applyQuaternion(s.quat).y > Math.cos(170 * DEG) && t < 4) {
+    while (up.set(0, 1, 0).applyQuaternion(s.quat).y > Math.cos(170 * DEG) && t < 8) {
       fly(s, c, DT, { roll: 1 });
       t += DT;
     }
-    expect(t).toBeGreaterThan(1.2);
-    expect(t).toBeLessThan(2);
+    expect(t).toBeGreaterThan(c.transport ? 3.5 : 1.2);
+    expect(t).toBeLessThan(c.transport ? 6 : 2);
   });
 
   it('starts a pull smoothly', () => {

@@ -13,6 +13,19 @@ export interface CameraTarget {
   lookPitch: number;
   /** the pilot's eyes in the jet's body frame, for the cockpit view; without it the cockpit view chases instead */
   eye?: Vector3 | null;
+  /** how much further and higher the chase views ride for a big aircraft (`chaseScale`); 1 when absent */
+  scale?: number;
+}
+
+/** A fighter's size, about the F-15C's length: the chase views are set for it. */
+export const CHASE_REFERENCE_LENGTH_M = 19;
+
+/**
+ * The chase views ride further back and higher behind a bigger aircraft (revision 54, the An-12: 33 m long, 42 m
+ * across), by its length or span over a fighter's, never closer.
+ */
+export function chaseScale(v: Readonly<{ lengthM: number; spanM: number }>): number {
+  return Math.max(1, Math.max(v.lengthM, v.spanM) / CHASE_REFERENCE_LENGTH_M);
 }
 
 /**
@@ -194,7 +207,10 @@ export class CameraRig {
     }
     this.cockpit = false;
     this.setLens(FOV, NEAR_M);
-    const { distance, height } = CHASE_VIEWS[this.view === 'cockpit' ? 'chase' : this.view];
+    const chase = CHASE_VIEWS[this.view === 'cockpit' ? 'chase' : this.view];
+    const k = target.scale ?? 1;
+    const distance = chase.distance * k;
+    const height = chase.height * k;
     const dir = this.tmpA;
     if (aimDirection) dir.copy(aimDirection).normalize();
     else dir.set(0, 0, -1).applyQuaternion(target.quaternion);

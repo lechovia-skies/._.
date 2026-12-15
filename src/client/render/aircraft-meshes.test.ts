@@ -1,9 +1,10 @@
-import { Box3, BoxGeometry, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { kestrel } from '../../shared/data/aircraft/kestrel.ts';
 import { prizrak } from '../../shared/data/aircraft/prizrak.ts';
 import { getAircraft } from '../../shared/data/aircraft/registry.ts';
-import { aircraftModelFor, buildImportedModel, IMPORTED_MODELS, type ModelFit } from './aircraft-meshes.ts';
+import { aircraftModelFor, buildImportedModel, IMPORTED_MODELS, importedGear, type ModelFit } from './aircraft-meshes.ts';
+import { findPropellers, PROPELLER_RAD_PER_S, turnPropellers } from './propellers.ts';
 
 /** A stand-in for a loaded model: a 1-long box, nose toward -z, like tools/prepare-models.ts writes. */
 const template = () => new Mesh(new BoxGeometry(0.7, 0.2, 1), new MeshStandardMaterial());
@@ -40,13 +41,32 @@ describe('imported aircraft models', () => {
     for (const [id, fit] of Object.entries(IMPORTED_MODELS)) {
       expect(getAircraft(id).id).toBe(id);
       expect(fit.nozzles).toHaveLength(getAircraft(id).visual.engines);
+      const transport = getAircraft(id).transport === true;
       for (const [x, y, z] of fit.nozzles) {
-        expect(Math.abs(x)).toBeLessThan(0.25);
+        // The An-12's four turboprops (revision 54) sit out along the wing, their exhausts behind it at mid-length.
+        expect(Math.abs(x)).toBeLessThan(transport ? 0.35 : 0.25);
         expect(Math.abs(y)).toBeLessThan(0.15);
         // The A-10C's nacelles sit over the rear fuselage, ahead of its tail (revision 51).
-        expect(z).toBeGreaterThan(0.1);
+        expect(z).toBeGreaterThan(transport ? -0.1 : 0.1);
         expect(z).toBeLessThanOrEqual(0.5);
       }
+      for (const [x, , z] of fit.propellers?.hubs ?? []) {
+        expect(Math.abs(x)).toBeLessThan(0.5);
+        expect(z).toBeLessThan(0);
+      }
     }
+  });
+
+  it('gives the An-12 four turning propeller discs at its hubs and gear of its own (revision 54)', () => {
+    const cub = getAircraft('cub');
+    const model = buildImportedModel(new Group(), IMPORTED_MODELS.cub, cub.visual.lengthM, false);
+    const props = findPropellers(model.root);
+    expect(props).toHaveLength(4);
+    expect(props.map((p) => Math.sign(p.position.x)).sort()).toEqual([-1, -1, 1, 1]);
+    turnPropellers(props, 0.1);
+    for (const p of props) expect(p.rotation.z).toBeCloseTo(0.1 * PROPELLER_RAD_PER_S, 6);
+    expect(model.afterburners).toHaveLength(0);
+    expect(importedGear('cub')).toHaveLength(5);
+    expect(importedGear('warthog')).toBeUndefined();
   });
 });

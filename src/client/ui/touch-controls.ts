@@ -60,7 +60,8 @@ export function storeCells(view: Pick<AircraftView, 'config' | 'stores' | 'loado
     const spec = MISSILES[m.missile];
     cells.push({ kind: 'missile', slot: i, name: spec.name, count: s.missiles[i] ?? 0, range: `${Math.round(spec.maxRangeM / 1000)} km`, selected: weapon === 'missile' && i === slot });
   });
-  cells.push({ kind: 'gun', slot: -1, name: view.config.stores.cannon, count: s.cannonRounds, range: '', selected: weapon === 'gun' });
+  const gun = view.config.stores.turret ? `${view.config.stores.cannon} TAIL` : view.config.stores.cannon;
+  cells.push({ kind: 'gun', slot: -1, name: gun, count: s.cannonRounds, range: '', selected: weapon === 'gun' });
   if (view.loadout.bomb && view.loadout.bombs > 0) cells.push({ kind: 'bomb', slot: -1, name: view.loadout.bomb.name, count: s.bombs, range: '', selected: weapon === 'bomb' });
   return cells;
 }

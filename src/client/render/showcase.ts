@@ -1,4 +1,4 @@
-import { Matrix4, Quaternion, Vector3 } from 'three';
+import { Matrix4, type Object3D, Quaternion, Vector3 } from 'three';
 import { getAircraft } from '../../shared/data/aircraft/registry.ts';
 import { hasAfterburner } from '../../shared/data/weapons.ts';
 import { DEG, G0 } from '../../shared/math/units.ts';
@@ -15,6 +15,8 @@ import { mapTreeGround, type TreeSettings, Trees } from './world/trees.ts';
 import { WorldFeatures } from './world/world-features.ts';
 import { Environment } from './environment/environment.ts';
 import { setAfterburner } from './effects/afterburner.ts';
+import { chaseScale } from '../camera/camera-rig.ts';
+import { findPropellers, turnPropellers } from './propellers.ts';
 import type { EnvironmentSettings } from '../../shared/world/time-of-day.ts';
 import { createTerrainMaterial, type GroundDetail, setTreeRange } from './terrain-material.ts';
 
@@ -61,8 +63,11 @@ export function showcaseJetPose(timeS: number, out: Pose): Pose {
   return out;
 }
 
-/** The camera orbits in the jet's heading frame, so it stays level while the jet banks. */
-export function showcaseCameraPosition(timeS: number, jet: Pose, out: Vector3): Vector3 {
+/**
+ * The camera orbits in the jet's heading frame, so it stays level while the jet banks; further out round a big
+ * aircraft (`distanceScale`, revision 54).
+ */
+export function showcaseCameraPosition(timeS: number, jet: Pose, out: Vector3, distanceScale = 1): Vector3 {
   const azimuth = CAMERA_START_RAD + (2 * Math.PI * timeS) / CAMERA_LAP_S;
   const elevation = CAMERA_ELEVATION_RAD + CAMERA_BOB_RAD * Math.sin((2 * Math.PI * timeS) / CAMERA_BOB_S);
   back.set(0, 0, 1).applyQuaternion(jet.quaternion);
@@ -75,7 +80,7 @@ export function showcaseCameraPosition(timeS: number, jet: Pose, out: Vector3): 
     .addScaledVector(right, Math.sin(azimuth))
     .multiplyScalar(Math.cos(elevation));
   out.y = Math.sin(elevation);
-  return out.multiplyScalar(CAMERA_DISTANCE_M).add(jet.position);
+  return out.multiplyScalar(CAMERA_DISTANCE_M * distanceScale).add(jet.position);
 }
 
 /** A longer lens than the game's, for a calmer, more cinematic picture. */
@@ -90,6 +95,9 @@ export class Showcase {
   private readonly renderer: Renderer;
   private readonly pose: Pose = { position: new Vector3(), quaternion: new Quaternion() };
   private model: AircraftModel | null = null;
+  /** the shown aircraft's propeller discs, and how much further out the camera flies round it (revision 54) */
+  private propellers: Object3D[] = [];
+  private cameraScale = 1;
   /** how far the shown jet's afterburners burn: none for a jet without them (revision 51) */
   private afterburner = AFTERBURNER;
   private aircraftId: string | null = null;
@@ -152,6 +160,8 @@ export class Showcase {
     if (this.model) this.renderer.scene.remove(this.model.root);
     const config = getAircraft(this.aircraftId);
     this.model = aircraftModelFor(config, this.meshes);
+    this.propellers = findPropellers(this.model.root);
+    this.cameraScale = chaseScale(config.visual);
     this.afterburner = hasAfterburner(config.physics) ? AFTERBURNER : 0;
     this.renderer.scene.add(this.model.root);
   }
@@ -205,8 +215,9 @@ export class Showcase {
       this.model.root.position.copy(this.pose.position);
       this.model.root.quaternion.copy(this.pose.quaternion);
       for (const flame of this.model.afterburners) setAfterburner(flame, this.afterburner, t);
+      turnPropellers(this.propellers, t);
     }
-    showcaseCameraPosition(t, this.pose, camera.position);
+    showcaseCameraPosition(t, this.pose, camera.position, this.cameraScale);
     camera.lookAt(this.pose.position);
     this.ground?.update(camera.position);
     this.features?.update(camera.position);

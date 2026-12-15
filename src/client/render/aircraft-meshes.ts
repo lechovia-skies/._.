@@ -4,12 +4,15 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import type { AircraftConfig } from '../../shared/data/aircraft/types.ts';
 import { hasAfterburner } from '../../shared/data/weapons.ts';
 import prizrakUrl from '../assets/models/prizrak.glb?url';
+import cubUrl from '../assets/models/cub.glb?url';
 import shadeUrl from '../assets/models/shade.glb?url';
 import warthogUrl from '../assets/models/warthog.glb?url';
 import { addEngines, type AircraftModel, parametricModel } from './aircraft-model.ts';
 import { airframeModel } from './airframes/index.ts';
 import type { CockpitFit } from './cockpit.ts';
+import type { GearLeg } from './landing-gear.ts';
 import type { LoadProgress } from './load-progress.ts';
+import { propellerDisc } from './propellers.ts';
 import { sentinelModel } from './sentinel-model.ts';
 
 /**
@@ -28,6 +31,10 @@ export interface ModelFit {
    * beyond lodLengths[i] aircraft lengths from the camera. A model without levels is drawn whole.
    */
   lodLengths?: readonly number[];
+  /** turning propeller discs (revision 54): hub centres and the blade radius */
+  propellers?: { hubs: readonly (readonly [x: number, y: number, z: number])[]; radius: number };
+  /** gear legs in metres (revision 54), where the generic ones would not fit the model */
+  gear?: readonly GearLeg[];
 }
 
 /** A level of detail keeps its place this share past its distance before handing back, so it does not flicker. */
@@ -35,8 +42,8 @@ const LOD_HYSTERESIS = 0.1;
 
 /**
  * The owner's models (generated with Tripo; see CREDITS.md), keyed by aircraft id: the F-35A-inspired model flies as
- * the Shade and the Su-57-inspired one as the Prizrak (owner's choice, 2026-10-01), and the A-10 as the A-10C
- * (revision 51).
+ * the Shade and the Su-57-inspired one as the Prizrak (owner's choice, 2026-10-01), the A-10 as the A-10C
+ * (revision 51) and the An-12 as itself (revision 54).
  */
 export const IMPORTED_MODELS: Readonly<Record<string, ModelFit>> = {
   shade: {
@@ -68,7 +75,46 @@ export const IMPORTED_MODELS: Readonly<Record<string, ModelFit>> = {
     // About 113,000 triangles close up, 23,000 from 2.5 lengths (40 m) and 5,700 from 10 (160 m).
     lodLengths: [2.5, 10],
   },
+  cub: {
+    url: cubUrl,
+    // The four turboprops' exhausts at the back of the nacelles, under the wing; no flames.
+    nozzles: [
+      [-0.3, 0.084, 0.0],
+      [-0.155, 0.084, 0.0],
+      [0.155, 0.084, 0.0],
+      [0.3, 0.084, 0.0],
+    ],
+    nozzleRadius: 0.02,
+    // The flight deck behind the glazed nose: the windscreen's foot, the side windows' sill, the pilots' eyes.
+    cockpit: { eye: [0, 0.065, -0.395], sillY: 0.047, halfWidth: 0.05, frontZ: -0.445 },
+    // About 77,000 triangles close up, 15,000 from 2.5 lengths (83 m) and 3,900 from 10 (330 m).
+    lodLengths: [2.5, 10],
+    // The blades are cut out of the model (tools/prepare-models.ts) and drawn as turning discs, 4.5 m across.
+    propellers: {
+      hubs: [
+        [-0.311, 0.076, -0.256],
+        [-0.157, 0.068, -0.256],
+        [0.157, 0.068, -0.256],
+        [0.311, 0.076, -0.256],
+      ],
+      radius: 0.068,
+    },
+    // The model has no gear: a twin nose wheel under the flight deck and two tandem pairs in each side fairing.
+    gear: [
+      { x: 0, y: -0.9, z: -11.9, wheelR: 0.45, wheelW: 0.3, twin: true, fold: 'forward' },
+      { x: -2.5, y: -1.0, z: 0, wheelR: 0.55, wheelW: 0.35, twin: true, fold: 'inward' },
+      { x: -2.5, y: -1.0, z: 2, wheelR: 0.55, wheelW: 0.35, twin: true, fold: 'inward' },
+      { x: 2.5, y: -1.0, z: 0, wheelR: 0.55, wheelW: 0.35, twin: true, fold: 'inward' },
+      { x: 2.5, y: -1.0, z: 2, wheelR: 0.55, wheelW: 0.35, twin: true, fold: 'inward' },
+    ],
+  },
 };
+
+/** An imported model's own gear legs (revision 54), for a model drawn without gear that the generic legs do not fit. */
+export function importedGear(id: string, fits: Readonly<Record<string, ModelFit>> = IMPORTED_MODELS): GearLeg[] | undefined {
+  const gear = fits[id]?.gear;
+  return gear ? [...gear] : undefined;
+}
 
 /** Loaded model scenes by aircraft id. An aircraft without one keeps the model generated from its data. */
 export type AircraftMeshes = ReadonlyMap<string, Object3D>;
@@ -135,6 +181,11 @@ export function buildImportedModel(template: Object3D, fit: ModelFit, lengthM: n
   if (c) {
     const cockpit: CockpitFit = { eye: [c.eye[0] * lengthM, c.eye[1] * lengthM, c.eye[2] * lengthM], sillY: c.sillY * lengthM, halfWidth: c.halfWidth * lengthM, frontZ: c.frontZ * lengthM };
     root.userData.cockpit = cockpit;
+  }
+  for (const [x, y, z] of fit.propellers?.hubs ?? []) {
+    const disc = propellerDisc(fit.propellers!.radius * lengthM);
+    disc.position.set(x, y, z).multiplyScalar(lengthM);
+    root.add(disc);
   }
   return { root, ...addEngines(root, exits, fit.nozzleRadius * lengthM, afterburner) };
 }

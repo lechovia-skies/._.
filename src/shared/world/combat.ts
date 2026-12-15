@@ -12,6 +12,7 @@ import { resetSeeker, updateSeeker } from '../targeting/ir-seeker.ts';
 import { resetRadarLock, updateRadarLock } from '../targeting/radar-lock.ts';
 import { detectContacts, type Obscurant, RADAR_SCAN_INTERVAL_S } from '../targeting/sensors.ts';
 import { advanceProjectile, createProjectile, type Projectile, pullTrigger, TRIGGER_AT_REST } from '../weapons/cannon.ts';
+import { tailGunAim, tailGunOrigin } from '../weapons/tail-gunner.ts';
 import { decoyChance, rollDecoy } from '../weapons/countermeasures.ts';
 import { assistedAim, GUN_ASSIST_RANGE_M, gunAssistPull } from '../weapons/gun-assist.ts';
 import { leadDirection } from '../weapons/lead.ts';
@@ -74,6 +75,7 @@ export class Combat {
   private readonly lead = new Vector3();
   private readonly solution = new Vector3();
   private readonly aim = new Vector3();
+  private readonly muzzle = new Vector3();
   private readonly sharedUsa = new Set<number>();
   private readonly sharedRussia = new Set<number>();
 
@@ -173,20 +175,26 @@ export class Combat {
 
   private fireCannon(a: AircraftEntity, dt: number): void {
     const spec = CANNONS[a.config.stores.cannon];
-    a.firingCannon = a.input.fireCannon && a.stores.cannonRounds > 0;
+    const density = atmosphere(a.flight.pos.y, this.air).density;
+    // A tail turret (revision 54) is the gunner's: it fires at whatever enemy is behind, whatever the pilot does
+    // (but not from an unarmed target drone).
+    const turret = a.config.stores.turret === 'tail';
+    const turretAim = turret && !a.drone && a.stores.cannonRounds > 0 ? this.turretAim(a, spec, density) : null;
+    a.firingCannon = turret ? turretAim !== null : a.input.fireCannon && a.stores.cannonRounds > 0;
     if (!a.firingCannon) {
       a.cannonAccumulator = TRIGGER_AT_REST;
       return;
     }
     const shots = pullTrigger(a, spec, dt, a.stores.cannonRounds);
     if (shots === 0) return;
-    const density = atmosphere(a.flight.pos.y, this.air).density;
-    // Online, the shooter saw the others this far in the past: aim and judge the rounds against them there.
-    const rewind = Math.min(Math.max(0, Math.round(a.viewDelayTicks)), MAX_REWIND_TICKS);
-    const aim = a.isBot ? null : this.playerAim(a, spec, density, rewind);
+    // Online, the shooter saw the others this far in the past: aim and judge the rounds against them there. The gunner
+    // aims on the host, where the enemies are now.
+    const rewind = turret ? 0 : Math.min(Math.max(0, Math.round(a.viewDelayTicks)), MAX_REWIND_TICKS);
+    const aim = turret ? turretAim : a.isBot ? null : this.playerAim(a, spec, density, rewind);
+    const muzzle = turret ? tailGunOrigin(a.flight, a.config.visual.lengthM, this.muzzle) : null;
     for (let i = 0; i < shots; i++) {
-      const p = createProjectile(this.nextProjectileId++, a, spec, this.host.rng, density, aim);
-      if (!a.isBot) p.reach = PLAYER_GUN_REACH;
+      const p = createProjectile(this.nextProjectileId++, a, spec, this.host.rng, density, aim, muzzle);
+      if (!a.isBot && !turret) p.reach = PLAYER_GUN_REACH;
       p.rewindTicks = rewind;
       // The last projectile of a magazine may stand for fewer rounds (511 is not a multiple of 4).
       const rounds = Math.min(spec.roundsPerProjectile, a.stores.cannonRounds);
@@ -194,6 +202,12 @@ export class Combat {
       this.projectiles.push(p);
       a.stores.cannonRounds -= rounds;
     }
+  }
+
+  /** The tail gunner's firing solution (revision 54), or null with no enemy behind in range. */
+  private turretAim(a: AircraftEntity, spec: CannonSpec, density: number): Vector3 | null {
+    const locate = (t: AircraftEntity) => (t.alive && t.team !== a.team ? t.flight : null);
+    return tailGunAim(a.flight, a.config.visual.lengthM, this.host.aircraftList(), locate, spec, density, this.aim);
   }
 
   /**

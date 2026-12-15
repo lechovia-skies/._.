@@ -3,6 +3,7 @@ import type { Terrain } from '../../../shared/map/terrain.ts';
 import { smoothstep } from '../../../shared/math/units.ts';
 import { damageState } from '../../../shared/damage/damage.ts';
 import { FAB_500M_62, type MissileId, MISSILES } from '../../../shared/data/weapons.ts';
+import { tailGunOrigin } from '../../../shared/weapons/tail-gunner.ts';
 import type { GameEvent } from '../../../shared/world/events.ts';
 import type { AircraftView, GameSession, GroundTargetView, MissileView } from '../../session/game-session.ts';
 import { flyingShape } from '../airframes/stores.ts';
@@ -201,10 +202,13 @@ export class Effects {
     const g = was + (v.flight.gLoad - was) * Math.min(1, dt / 0.15);
     this.loads.set(v.id, g);
     const contrail = smoothstep(CONTRAIL_FROM_M, CONTRAIL_FULL_M, v.position.y) * (0.5 + 0.5 * Math.min(1, v.flight.throttle / 0.9));
-    const engines = vis.engines === 2 ? [-1, 1] : [0];
     const spacing = vis.engineSpacingM ?? 1.25 * vis.fuselageRadiusM;
+    // A jet's trails stream from its nozzles; four turboprops' (revision 54) from behind the wing's nacelles.
+    const engines = vis.engines === 4 ? [-0.49, -0.25, 0.25, 0.49] : vis.engines === 2 ? [-1, 1] : [0];
     for (const [i, side] of engines.entries()) {
-      this.emitAt.set((side * spacing) / 2, 0, L / 2 + 2).applyQuaternion(v.quaternion).add(v.position);
+      if (vis.engines === 4) this.emitAt.set(side * vis.spanM, -0.04 * L, 0.1 * L);
+      else this.emitAt.set((side * spacing) / 2, 0, L / 2 + 2);
+      this.emitAt.applyQuaternion(v.quaternion).add(v.position);
       this.contrails.store.emit(`${v.id}:${v.spawnGen}:e${i}`, this.emitAt, contrail, t);
     }
     const vapor = smoothstep(VAPOR_FROM_G, VAPOR_FULL_G, g);
@@ -479,8 +483,14 @@ export class Effects {
   }
 
   private muzzleFlash(v: AircraftView): void {
-    this.dir.set(0, 0, -1).applyQuaternion(v.quaternion);
-    this.tmp.copy(v.position).addScaledVector(this.dir, v.config.visual.lengthM / 2 + 1);
+    // At the nose, or at a tail turret's muzzle (revision 54).
+    if (v.config.stores.turret === 'tail') {
+      this.dir.set(0, 0, 1).applyQuaternion(v.quaternion);
+      tailGunOrigin({ pos: v.position, quat: v.quaternion }, v.config.visual.lengthM, this.tmp).addScaledVector(this.dir, 1);
+    } else {
+      this.dir.set(0, 0, -1).applyQuaternion(v.quaternion);
+      this.tmp.copy(v.position).addScaledVector(this.dir, v.config.visual.lengthM / 2 + 1);
+    }
     this.fire.spawn({ x: this.tmp.x, y: this.tmp.y, z: this.tmp.z, vx: 0, vy: 0, vz: 0, lifeS: 0.04, size0: 2.2, size1: 1.2, color: FIRE[0], alpha: 1 });
   }
 

@@ -12,7 +12,7 @@ import type { AircraftPhysics } from './aircraft/types.ts';
  * Real aircraft guns: the M61 Vulcan (F-15C, F-16C; the lighter M61A2 in the F-22A), the F-35A's GAU-22/A, the
  * Su-27 family's and MiG-29's GSh-30-1, and the A-10C's GAU-8/A (revision 51).
  */
-export type CannonId = 'M61A1' | 'M61A2' | 'GAU-22/A' | 'GSh-30-1' | 'GAU-8/A';
+export type CannonId = 'M61A1' | 'M61A2' | 'GAU-22/A' | 'GSh-30-1' | 'GAU-8/A' | 'AM-23';
 
 export interface CannonSpec {
   id: CannonId;
@@ -43,6 +43,9 @@ export const CANNONS: Readonly<Record<CannonId, CannonSpec>> = {
   // 1,010 m/s; 80% of its rounds fall within 5 mrad. A round hits as hard as the GSh-30-1's (the same 30 mm, the
   // same game number per round); the rate of fire, more than twice the Russian gun's, is what makes it deadly.
   'GAU-8/A': { id: 'GAU-8/A', calibreMm: 30, projectilesPerS: 65 / 4, roundsPerProjectile: 4, muzzleSpeedMs: 1010, damagePerProjectile: 34.8, dispersionMrad: 3, lifetimeS: 3, dragPerM: 2.8e-4 },
+  // The An-12's tail turret (revision 54): two AM-23, 23 × 115 mm, about 1,250 rounds a minute each (2,500 together),
+  // about 690 m/s. A round hits about 60% as hard as a 30 mm one (5.2); a gunner swinging a turret scatters more.
+  'AM-23': { id: 'AM-23', calibreMm: 23, projectilesPerS: 125 / 12, roundsPerProjectile: 4, muzzleSpeedMs: 690, damagePerProjectile: 20.8, dispersionMrad: 9, lifetimeS: 3, dragPerM: 4.5e-4 },
 };
 
 /** Real air-to-air missiles. */

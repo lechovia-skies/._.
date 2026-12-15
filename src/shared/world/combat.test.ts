@@ -436,3 +436,65 @@ describe('lag compensation online (revision 28)', () => {
     expect(world.projectileList()[0].rewindTicks).toBe(15);
   });
 });
+
+describe('the An-12 tail gunner (revision 54)', () => {
+  function transport() {
+    const world = new World({ map, terrain, mode: new TeamDeathmatchMode(), seed: 3 });
+    const cub = world.addAircraft({ callsign: 'Cub', team: 'russia', aircraftId: 'cub' });
+    const enemy = world.addAircraft({ callsign: 'Chaser', team: 'usa', aircraftId: 'kestrel' });
+    world.drainEvents();
+    return { world, cub, enemy };
+  }
+
+  it('fires on its own from the tail at an enemy behind, and hits it', () => {
+    const { world, cub, enemy } = transport();
+    place(cub, 0, 3000, 0, 0, 150);
+    place(enemy, 0, 3000, 400, 0, 160);
+    const rounds = cub.stores.cannonRounds;
+    let fromTail = false;
+    const events: GameEvent[] = [];
+    for (let i = 0; i < 60; i++) {
+      world.step(hold(cub.id, {}));
+      events.push(...world.drainEvents());
+      // A fresh round starts at the turret, about 16 m behind the centre (heading 0 flies toward -z).
+      for (const p of world.projectileList()) if (p.ownerId === cub.id && p.ageS < 0.02) fromTail ||= p.origin.z - cub.flight.pos.z > 14;
+    }
+    expect(cub.stores.cannonRounds).toBeLessThan(rounds);
+    expect(fromTail).toBe(true);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'hit', aircraftId: enemy.id, attackerId: cub.id, weapon: 'cannon' }));
+  });
+
+  it('stays silent on a target drone (Free Flight, M5): drones are unarmed', () => {
+    // Drones on, so weapons work (they work only while the drones fly).
+    const mode = new FreeFlightMode();
+    mode.setDrones(true);
+    const world = new World({ map, terrain, mode, seed: 3 });
+    const player = world.addAircraft({ callsign: 'Pilot', team: 'usa', aircraftId: 'kestrel' });
+    const drone = world.addDrone({ team: 'russia', aircraftId: 'cub', callsign: '[BOT] Drone', x: 0, z: 0, altitudeM: 3000, headingRad: 0, orbit: { radiusM: 3000, speedMs: 150 } });
+    world.drainEvents();
+    place(drone, 0, 3000, 0, 0, 150);
+    place(player, 0, 3000, 400, 0, 160);
+    const rounds = drone.stores.cannonRounds;
+    run(world, 30);
+    expect(mode.combatEnabled).toBe(true);
+    expect(drone.drone).toBe(true);
+    expect(drone.stores.cannonRounds).toBe(rounds);
+    expect(player.hp).toBe(player.config.damage.hitPoints);
+    // The same An-12 flown by a pilot would have fired.
+    drone.drone = false;
+    run(world, 30);
+    expect(drone.stores.cannonRounds).toBeLessThan(rounds);
+  });
+
+  it('ignores the trigger, and holds fire with no enemy behind', () => {
+    const { world, cub, enemy } = transport();
+    place(cub, 0, 3000, 0, 0, 150);
+    place(enemy, 0, 3000, -400, 0, 150);
+    const rounds = cub.stores.cannonRounds;
+    run(world, 30, () => hold(cub.id, { fireCannon: true }));
+    expect(cub.stores.cannonRounds).toBe(rounds);
+    expect(cub.firingCannon).toBe(false);
+    expect(enemy.hp).toBe(enemy.config.damage.hitPoints);
+  });
+});
+

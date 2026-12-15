@@ -18,6 +18,7 @@ import { createAfterburner, unshareAfterburner } from './effects/afterburner.ts'
 import { type LoftSection, loftGeometry, type PanelSpec, panelGeometry, projectUV } from './airframe-geometry.ts';
 import { unshareStores } from './airframes/stores.ts';
 import { liveryFor, liveryTextures, type Roundel } from './livery.ts';
+import { propellerDisc } from './propellers.ts';
 
 export interface AircraftModel {
   root: Group;
@@ -312,6 +313,24 @@ export function buildAircraftModel(v: AircraftVisual, look: ModelLook = {}): Air
   canopy.position.set(0, canopyY, canopyZ);
   root.add(canopy);
 
+  if (v.engines === 4) {
+    // Four turboprops (revision 54): a nacelle under the wing at 30% and 60% of each half-span, exhaust at its back.
+    const nacelleR = 0.32 * R;
+    const nacelleLength = 0.26 * L;
+    const exits: Vector3[] = [];
+    for (const k of [-0.6, -0.3, 0.3, 0.6]) {
+      const x = k * halfSpan;
+      const frontZ = wingRootLeZ + Math.tan(v.wingSweepDeg * DEG) * Math.abs(x) - 0.12 * L;
+      const nacelle = new Mesh(new CylinderGeometry(nacelleR * 0.8, nacelleR, nacelleLength, 14).rotateX(Math.PI / 2), bodyPaint);
+      nacelle.name = 'nacelle';
+      nacelle.position.set(x, -0.3 * R, frontZ + nacelleLength / 2);
+      const disc = propellerDisc(0.068 * L);
+      disc.position.set(x, -0.3 * R, frontZ - 0.3);
+      root.add(nacelle, disc);
+      exits.push(new Vector3(x, -0.3 * R, frontZ + nacelleLength + 0.2));
+    }
+    return { root, ...addEngines(root, exits, nacelleR * 0.5) };
+  }
   const nozzleRadius = s.twin ? (s.wide ? 0.46 * R : Math.min(0.45 * R, (s.spacing / 2) * 0.92)) : s.tailW * 0.92;
   const xs = s.twin ? [-s.spacing / 2, s.spacing / 2] : [0];
   const nozzleY = s.wide ? -0.1 * R : 0;

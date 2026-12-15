@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { WEATHER } from '../../shared/world/weather.ts';
-import { CAMERA_VIEWS, CameraRig, type CameraTarget, CHASE_VIEWS, clearanceLift, cloudDeck, decayTrauma, deckShift, nextCameraView, sustainedTrauma } from './camera-rig.ts';
+import { CAMERA_VIEWS, CameraRig, type CameraTarget, CHASE_REFERENCE_LENGTH_M, CHASE_VIEWS, chaseScale, clearanceLift, cloudDeck, decayTrauma, deckShift, nextCameraView, sustainedTrauma } from './camera-rig.ts';
 
 /** A jet at 1000 m pointing north (-z) unless told otherwise. */
 const target = (position = new Vector3(0, 1000, 0), quaternion = new Quaternion()): CameraTarget => ({
@@ -46,6 +46,19 @@ describe('CameraRig: the chase view', () => {
     expect(cam.position.y).toBeGreaterThan(1003);
     expect(cam.position.distanceTo(new Vector3(0, 1000, 0))).toBeLessThan(50);
     expect(forward(cam).z).toBeLessThan(-0.95);
+  });
+
+  it('rides further back and higher behind a big aircraft (revision 54), never closer behind a small one', () => {
+    expect(chaseScale({ lengthM: 15, spanM: 10 })).toBe(1);
+    expect(chaseScale({ lengthM: CHASE_REFERENCE_LENGTH_M, spanM: 13 })).toBe(1);
+    const an12 = chaseScale({ lengthM: 33.1, spanM: 42.1 });
+    expect(an12).toBeCloseTo(42.1 / CHASE_REFERENCE_LENGTH_M, 6);
+    const small = new PerspectiveCamera();
+    const big = new PerspectiveCamera();
+    tick(new CameraRig(small), 0, target());
+    tick(new CameraRig(big), 0, { ...target(), scale: an12 });
+    expect(big.position.z / small.position.z).toBeCloseTo(an12, 1);
+    expect((big.position.y - 1000) / (small.position.y - 1000)).toBeCloseTo(an12, 1);
   });
 
   it('follows the mouse-aim direction and keeps the horizon level', () => {

@@ -28,7 +28,9 @@ const RADAR_STATUS: Record<RadarLockMode, [string, Tone]> = { off: ['', 'normal'
 export function weaponsLine(view: Pick<AircraftView, 'config' | 'stores' | 'loadout' | 'seeker' | 'radarLock'>, weapon: number): WeaponsLine {
   const s = view.stores;
   const missiles = view.loadout.missiles;
-  const cells: WeaponCell[] = [{ text: `${view.config.stores.cannon} ${s.cannonRounds}`, selected: false }];
+  // A tail turret's gun (revision 54) is labelled so: the gunner fires it, not the trigger.
+  const gun = view.config.stores.turret ? `${view.config.stores.cannon} TAIL` : view.config.stores.cannon;
+  const cells: WeaponCell[] = [{ text: `${gun} ${s.cannonRounds}`, selected: false }];
   missiles.forEach((m, i) => cells.push({ text: `${m.missile} ${s.missiles[i] ?? 0}`, selected: i === weapon }));
   cells.push({ text: `FLR ${s.flares}`, selected: false }, { text: `CHF ${s.chaff}`, selected: false });
   if (view.loadout.bomb && view.loadout.bombs > 0) cells.push({ text: `${view.loadout.bomb.name} ${s.bombs}`, selected: false });

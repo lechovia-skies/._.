@@ -55,7 +55,15 @@ const right = new Vector3();
 const up = new Vector3();
 
 /** A projectile leaving along the shooter's nose, or along `aim` (a unit direction) when given, with random dispersion. */
-export function createProjectile(id: number, shooter: Shooter, spec: CannonSpec, rng: Rng, density: number, aim: Vector3 | null = null): Projectile {
+export function createProjectile(
+  id: number,
+  shooter: Shooter,
+  spec: CannonSpec,
+  rng: Rng,
+  density: number,
+  aim: Vector3 | null = null,
+  muzzle: Vector3 | null = null,
+): Projectile {
   const q = shooter.flight.quat;
   const sigma = spec.dispersionMrad / 1000;
   right.set(1, 0, 0).applyQuaternion(q);
@@ -64,7 +72,8 @@ export function createProjectile(id: number, shooter: Shooter, spec: CannonSpec,
     .addScaledVector(right, rng.gaussian() * sigma)
     .addScaledVector(up, rng.gaussian() * sigma)
     .normalize();
-  const pos = shooter.flight.pos;
+  // From the jet's centre, or a turret's muzzle (revision 54).
+  const pos = muzzle ?? shooter.flight.pos;
   return {
     id,
     ownerId: shooter.id,

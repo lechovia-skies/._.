@@ -1,7 +1,7 @@
 # Lechovia Skies
 
 A browser-based flight-combat prototype. Two teams, **USA** and **Russia**, fly real fighter types (the F-22A, F-35A,
-F-16C, F-15C, Su-57, Su-35S, Su-30SM and MiG-29, and the A-10C attack jet) with their real weapons, over a fictional landscape inspired by Poland. This repository is being built in milestones (see
+F-16C, F-15C, Su-57, Su-35S, Su-30SM and MiG-29, the A-10C attack jet and the An-12 transport) with their real weapons, over a fictional landscape inspired by Poland. This repository is being built in milestones (see
 `docs/superpowers/specs/2026-09-29-poland-dogfight-design.md`).
 
 **Play it:** https://lechovia-skies.github.io/._./ (a computer with a keyboard and mouse, or an iPad or phone held
@@ -12,6 +12,10 @@ is rebuilt after every push ([Publish as a website](#publish-as-a-website)). The
 **Current milestone: M5 "Modes & polish"** (after M1a "Fly", M1b "Fight", M1d "Strike", M1c "Website basics", M2
 "Multiplayer", M3 "Roster & weapons" and M4 "World"). Online play (M2) was taken out again on 2026-10-02 and came back
 on 2026-10-08 without any server: the game still runs entirely in the browser.
+- **An-12 transport** (2026-12-15): the owner's An-12 model joins the Russian side as a flyable transport, open from
+  the start: four turboprops with turning propellers, 250 hit points, 120 flares and chaff, eight bombs in Strike,
+  and a **tail gunner** who fires two 23 mm cannon unbidden at any enemy behind (your trigger does nothing).
+  Slow (about 680 km/h) and heavy, but hard to kill from the six. AI pilots fly the fighters.
 - **A-10C Thunderbolt II** (2026-12-11): the owner's A-10 model joins the USA side as a flyable attack jet, open
   from the start: the 30 mm GAU-8/A with 1,174 rounds, two AIM-9M, armour, 240 flares and chaff, and no afterburner
   (the throttle's top notch reads MAX). Slow (about 380 kt low down) but tough; the model keeps its full detail up
@@ -96,6 +100,7 @@ on 2026-10-08 without any server: the game still runs entirely in the browser.
   | Su-30SM Flanker-H | GSh-30-1 30 mm, 150 | 4 R-73, 4 R-27R | 48 / 48 |
   | MiG-29 Fulcrum | GSh-30-1 30 mm, 150 | 4 R-73, 2 R-27R | 30 / 30 |
   | A-10C Thunderbolt II (2026-12-11) | GAU-8/A 30 mm, 1,174 | 2 AIM-9M | 240 / 240 |
+  | An-12 Cub (2026-12-15) | 2 × AM-23 23 mm in the tail turret, 700 | none | 120 / 120 |
 
   Each missile behaves like its namesake, at the game's scale: the AIM-9X locks 90° off the nose and shrugs off most
   flares; the R-27R is semi-active, so its launcher must hold you on radar until it hits and your RADAR LOCK warning
@@ -217,8 +222,8 @@ Earlier milestones:
 - A **map screen** on M.
 - **Eight fighters**, four per team: USA F-35A, F-22A, F-16C and F-15C; Russia Su-57, Su-35S, Su-30SM and
   MiG-29, each with its own flight model, sensors, stores and strengths, and since 2026-12-11 the USA's A-10C attack
-  jet. The F-35A, the Su-57 and the A-10C wear the owner's 3D models; the others are drawn in code with team paint
-  schemes.
+  jet and since 2026-12-15 Russia's An-12 transport. The F-35A, the Su-57, the A-10C and the An-12 wear the owner's
+  3D models; the others are drawn in code with team paint schemes.
 - The medium-range radar missile (key 2; the "Lance" until 2026-10-13) with radar locks, chaff, and a RADAR LOCK
   warning when an enemy radar locks on to you. AI pilots fly a mix of jets and use radar missiles beyond heat-seeker
   range.

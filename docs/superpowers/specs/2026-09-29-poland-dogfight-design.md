@@ -1,4 +1,4 @@
-# Lechovia Skies — Design Spec (revision 53)
+# Lechovia Skies — Design Spec (revision 54)
 
 - **Date:** 2026-09-29
 - **Status:** Approved.
@@ -196,6 +196,12 @@
   - Revision 53 (2026-12-15): at the owner's request the Russian fighters open in the order MiG-29, Su-30SM, Su-35S,
     Su-57 (§15.5): the Su-30SM (Sapsan) now opens at level 2 for 8,000 CR and the Su-35S (Yastreb) at level 4 for
     16,000.
+  - Revision 54 (2026-12-15): the owner sent a 3D model of the An-12 and asked for it as a Russian transport (§9.6).
+    The An-12 joins the Russian side as a flyable **transport aircraft**, open from the start: four turboprops (a new
+    propeller thrust model), 250 hit points, 120 flares and chaff, eight bombs in Strike, and a **tail gunner** who
+    fires two 23 mm AM-23 at enemies behind, unbidden. Its model keeps the owner's detail with levels of detail;
+    the propeller blades are cut out and drawn as turning discs (§15.4). The chase cameras ride further back behind
+    a big aircraft.
 - **Owner:** Hiroto Matsui
 - **Title:** Lechovia Skies (`lechovia-skies`); the working title until revision 19 was Contested Skies.
 
@@ -268,6 +274,7 @@ was built in M2 and removed again. Revision 28: online play is back, hosted in a
 | Free Flight online | No bots, no weapons, no drones; anyone in the room changes its weather and clock; "fly from here" on the map. Target drones are offline only | M5, 2026-10-01 |
 | Online play removed | The owner chose a static website with no server to run or pay for: online play and everything that served it are deleted; the site is published with GitHub Pages from every push | Owner request, 2026-10-02 |
 | A-10C | The owner's A-10 model (Tripo) becomes a ninth flyable jet: a USA attack aircraft outside the 4-a-side fighter roster, open from level 1, never flown by bots and left out of the balance tournament (§9.5) | Owner request, 2026-12-11 |
+| An-12 | The owner's An-12 model (Tripo) becomes a tenth flyable aircraft: a Russian transport outside the fighter roster, open from level 1, never flown by bots, with an automatic tail gunner (§9.6) | Owner request, 2026-12-15 |
 
 ## 3. Goals and non-goals
 
@@ -704,6 +711,7 @@ change, so saves, campaigns and online rooms are unaffected; the names below are
 | Russia | **Sapsan** | Su-30 | Two-seat multirole | Two-seat crew: fastest locks, 4 R-73 + 4 R-27R | Lowest acceleration, no stealth, semi-active R-27R |
 | USA | **A-10C Thunderbolt II** (revision 51, `warthog`) | A-10C | Attack aircraft (§9.5) | GAU-8/A 30 mm with 1,174 rounds, armour (most hit points), 240 flares and chaff, engines that hide their heat, slow and steady | Subsonic, no afterburner, only 2 AIM-9M, small ranging radar |
 | Russia | **Kobchik** | MiG-29 | Light fighter | Helmet sight: widest R-73 off-boresight and fastest R-73 lock; strong low-speed turn | Smallest radar, 4 R-73 + 2 semi-active R-27R, low hit points |
+| Russia | **An-12 Cub** (revision 54, `cub`) | An-12 | Transport aircraft (§9.6) | 250 hit points, 120 flares and chaff, a tail gunner with two 23 mm guns firing unbidden at enemies behind, 8 bombs in Strike, hours of fuel | Slow (about 680 km/h), heavy (3 G), rolls in 4.5 s, no missiles, no gun forward |
 
 ### 9.3 Initial physical parameters (tuned against performance targets in tests)
 
@@ -739,6 +747,7 @@ capacities where known, and stay at the game's earlier figure where not.
 | Sapsan (Su-30SM) | GSh-30-1, 150 | 4 R-73 + 4 R-27R | 48 / 48 | 6 FAB-500M-62 + 2 R-73 + 2 R-27R | As photographed over Syria; 96 cartridges |
 | Kobchik (MiG-29 9.12) | GSh-30-1, 150 | 4 R-73 + 2 R-27R | 30 / 30 | 4 FAB-500M-62 + 2 R-73 | Two R-27R inboard and four R-73 outboard; two BVP-30-26M dispensers of 30 |
 | A-10C (revision 51) | GAU-8/A 30 mm, 1,174 | 2 AIM-9M | 240 / 240 | — | USAF fact sheet (GAU-8/A, 1,174 rounds); a pair of AIM-9M on the self-defence rail, as A-10s usually fly; ALE-40/47 dispensers, about 480 cartridges, half each |
+| An-12 (revision 54) | 2 × AM-23 23 mm in the tail turret, 700 | — | 120 / 120 | 8 FAB-500M-62 | The DB-65U turret's two AM-23 with 350 rounds each; no missiles; the decoy dispensers of later Soviet transports; the bombs roll out of the cargo ramp |
 
 The USAF carries the AIM-120D on its F-15C, F-16C, F-22A and F-35A, so every US jet does (the AIM-120C, the earlier
 standard, stays in the game as the reference missile). Where a published total of cartridges has no split, it is half
@@ -822,6 +831,43 @@ flies for the USA as an **attack aircraft** (`attack: true`), outside the eight-
 - **Model** (§15.4): the owner's model at full detail with three levels of detail; the nozzles of the engine pods are
   where the afterburner points would be, and the cockpit view sits at the canopy.
 
+### 9.6 Transport aircraft: the An-12 (revision 54)
+
+The owner sent a 3D model of the An-12 (Tripo) and asked for it on the Russian side as a transport. The An-12 Cub (id
+`cub`) flies for Russia as a **transport aircraft** (`transport: true`), outside the fighter roster of §9.2:
+
+- **Open from the start** (pilot level 1, a starter in the hangar), like the A-10C. **Pilots only:** bots and the
+  balance tournament take fighters (`listFighters` leaves out attack and transport aircraft).
+- **Validation:** transports use the support aircraft's ranges (mass, wing, power, agility, hit points, hit radius;
+  a long straight wing may have K from .03); an aircraft is one of support, transport or attack at most.
+- **Data** (`src/shared/data/aircraft/cub.ts`): 46,000 kg (empty about 28 t), 121.7 m² wing, four AI-20 turboprops
+  of 52.5 kN static thrust each and no afterburner (210 kN military and full), CD0 .025, K .034, CLα 5.2, α_max 14° /
+  limiter 16°, +3 / −1 G, roll 40 °/s, pitch 9 °/s, yaw 6 °/s, 10,000 kg of fuel, departure resistance 0.95. Radar
+  25 km / ±60° (the RBP-3 navigation radar), no stealth, IR signature 1.4, two crew on the flight deck, 250 hit
+  points, hit radius 14 m. HUD metric.
+- **Turboprops** (`propellerMach`, `aero.ts`): a propeller's power is about constant with speed, so its thrust falls
+  as speed grows. The thrust is the static thrust up to Mach 0.16 and then falls as 0.16 / Mach (with the jets'
+  altitude lapse on top); the fuel flow is 30% of a jet's for the same static thrust and does not fall with speed
+  (`PROPELLER_FUEL_SHARE`, about 0.25 kg per horsepower-hour). It lifts off in about 1.4 km at full power (stick
+  60% back) and climbs at about 13 m/s; the military-power endurance at sea level is about two hours.
+- **Performance** (tests): top speed M 0.70 at 11 km (it sinks to about 10.2 km, its ceiling) and M 0.55 near sea
+  level (about 680 km/h; real 777 km/h at 7.6 km), instantaneous turn 9.3 °/s at 170 m/s, 1 G stall 69 m/s. The
+  fighter-handling tests take a transport's measure instead: lift-limited at 90 m/s, a hard turn at 150 m/s costs
+  more energy than flying straight, 3.5–6 s to roll inverted, two to four hours of fuel.
+- **The tail gunner** (`tail-gunner.ts`, `stores.turret: 'tail'`): the gunner, not the pilot, fires the turret.
+  Each tick the gunner takes the nearest live enemy within 1,200 m and inside a 60° cone about the tail, leads it as the bots'
+  guns do and fires; with nothing there the gunner holds fire, and the pilot's trigger does nothing. Rounds leave the turret
+  (0.49 of the length behind the centre and 0.1 above it) with the aircraft's velocity; they count as the An-12's
+  kills. The guns are two AM-23 (§10.1): 2,500 rounds a minute together, 690 m/s, 20.8 per projectile of 4 rounds,
+  9 mrad dispersion (a gunner swinging a turret), 700 rounds. Online, the host aims the gunner where the enemies are
+  (no lag rewind) and the clients draw the tracers from the turret toward the enemy as they see it. The HUD and the
+  touch panel call the gun `AM-23 TAIL`, and there is no gun lead marker. Free Flight's target drones take the An-12
+  in turn too, and there its gunner holds fire: drones are unarmed (the entity's `drone` flag).
+- **Look** (§15.4): four turning propeller discs, contrails from the four nacelles, gear of its own (a twin nose
+  wheel and two tandem pairs each side), the muzzle flash at the turret. The chase views and the title screen's
+  camera ride further back behind an aircraft longer or wider than a fighter, by its size over 19 m
+  (`chaseScale`: 2.2 times for the An-12's 42 m span).
+
 ## 10. Weapons, targeting and countermeasures
 
 Until revision 30 the weapons were gameplay abstractions with fictional names (the RC-20, RC-25 and HC-30 guns, the
@@ -838,14 +884,14 @@ Projectiles inherit the shooter's velocity and feel gravity and drag. Each simul
 rounds to keep entity counts low. Hit test: the projectile's swept segment against each enemy's hit sphere (lag-
 compensated in multiplayer). There is no friendly fire.
 
-| | M61A1 / M61A2 (F-15C, F-16C / F-22A) | GAU-22/A (F-35A) | GSh-30-1 (Russian jets) | GAU-8/A (A-10C, revision 51) |
-|---|---|---|---|---|
-| Calibre, barrels | 20 × 102 mm, six | 25 × 137 mm, four | 30 × 165 mm, one | 30 × 173 mm, seven |
-| Rate of fire (projectiles/s × rounds each) | 6,000 rpm (25 × 4) | 3,300 rpm (18.3 × 3) | 1,800 rpm (15 × 2) | 3,900 rpm (16.25 × 4) |
-| Muzzle velocity (m/s) | 1,030 | 1,040 | 860 | 1,010 |
-| Damage per projectile | 10.4 | 14.0 | 17.4 | 34.8 |
-| Dispersion σ (mrad) | 2.5 | 3.0 | 3.5 | 3.0 |
-| Lifetime (s) | 3 | 3 | 3 | 3 |
+| | M61A1 / M61A2 (F-15C, F-16C / F-22A) | GAU-22/A (F-35A) | GSh-30-1 (Russian jets) | GAU-8/A (A-10C, revision 51) | AM-23 × 2 (An-12 tail turret, revision 54) |
+|---|---|---|---|---|---|
+| Calibre, barrels | 20 × 102 mm, six | 25 × 137 mm, four | 30 × 165 mm, one | 30 × 173 mm, seven | 23 × 115 mm, one each |
+| Rate of fire (projectiles/s × rounds each) | 6,000 rpm (25 × 4) | 3,300 rpm (18.3 × 3) | 1,800 rpm (15 × 2) | 3,900 rpm (16.25 × 4) | 2,500 rpm together (10.4 × 4) |
+| Muzzle velocity (m/s) | 1,030 | 1,040 | 860 | 1,010 | 690 |
+| Damage per projectile | 10.4 | 14.0 | 17.4 | 34.8 | 20.8 |
+| Dispersion σ (mrad) | 2.5 | 3.0 | 3.5 | 3.0 | 9.0 (a gunner's aim) |
+| Lifetime (s) | 3 | 3 | 3 | 3 | 3 |
 
 The last projectile of a magazine stands for the rounds left (511 is not a multiple of 4), with its damage in
 proportion. (Before revision 30: the RC-20, RC-25 and HC-30, with the same numbers except 1,000 and 880 m/s and the
@@ -1728,6 +1774,23 @@ chase views at other distances. There is no free camera.
     instead of a soft blob, shaded in a stylized way (lit tops, cool
     undersides, a smooth step between; the whole cloud's light from top to bottom counts for more than each puff's
     own, so stacked puffs read as one cloud), and mirrored at random so neighbouring puffs differ.
+- **Revision 54, the owner's An-12 model** (the owner sent `An12.glb` and asked for it as a Russian transport, §9.6):
+  - The source (Tripo, 12 MB): about 193,000 triangles in one mesh with 4096 px textures, the nose toward −x. Its
+    propellers are modelled as still blades.
+  - `tools/prepare-models.ts` turns the nose to −z (yaw −90°) and fits it to one unit long, then **cuts out the
+    blades** (`cutBlades`): at full detail, before welding and simplifying (simplified, a blade's triangles would
+    join hub to tip), every triangle with all its corners in the blades' band of z (0.249–0.262 behind the nose) and
+    0.019–0.075 from a hub's axis goes (10,595 triangles); the spinners and cowlings stay. It then builds three levels
+    of detail (77,260, 15,452 and 3,863 triangles), moves the model up 0.119 of its length (`raiseY`: the fin puts
+    the bounding box's centre 2.6 m above the fuselage; raised, the fuselage sits round the centre and the belly
+    clears the runway on the gear) and leaves out the normal map (`dropNormalMap`: it is all but flat, and with it
+    the model drew black in the game). Textures 2048 px; the file is 975 kB.
+  - The client draws four **propeller discs** (`propellers.ts`) at the hubs, 4.5 m across: four motion-blurred blades
+    over a faint disc, turning at 15 rad/s (slow enough not to strobe at 60 frames a second). SceneSync and the title
+    screen turn every object named `propeller`, as they turn the Sentinel's rotodome.
+  - Exhausts at the back of the four nacelles (no flames), contrails from behind them, the cockpit view on the flight
+    deck (eye 0.065 above the centre and 0.395 ahead), its own gear (`importedGear`), levels at 2.5 and 10 lengths
+    (83 m and 330 m). The generated fallback model draws four nacelles with discs for any four-engine aircraft.
 - **Revision 51, the owner's A-10 model** (the owner sent `A10.glb` and asked for the plane in the game, §9.5):
   - The source (Tripo, 12 MB): 226,606 triangles in one mesh with 4096 px base colour, roughness-metalness and normal
     maps, the nose toward +z. It comes with its pylons, stores, gun and the A-10's half-exposed wheels.
@@ -1863,7 +1926,7 @@ chase views at other distances. There is no free camera.
   Sapsan (2), Condor (3), Yastreb (4), Shade (5), Prizrak (6) and Tempest (7): the owner's order, for the USA F-16C,
   F-15C, F-35A, F-22A (revision 52; until then the Tempest opened at 5 and the Shade at 7) and for Russia MiG-29,
   Su-30SM, Su-35S, Su-57 (revision 53; until then the Yastreb opened at 2 and the Sapsan at 4). The A-10C (revision 51)
-  is open from level 1. The title screen shows the level, a bar
+  and the An-12 (revision 54) are open from level 1. The title screen shows the level, a bar
   to the next one and the next jet; locked jets are dimmed with a `🔒 LV n` tag and cannot be chosen, and a saved jet
   still locked falls back to an open one. The end screen lists the XP a match earned, a level up and any jet it
   opened. A campaign mission still lends its own jet, and the in-match jet change offers the open jets and the one
@@ -1871,7 +1934,8 @@ chase views at other distances. There is no free camera.
 - **The hangar (revision 32, `hangar.ts`):** money, development and wear, kept in this browser like the records.
   - Credits (CR) per finished match: 400, +2,000 for a win, +800 for a draw, +1,000 per kill, +2,500 per Sentinel;
     ×0.75 against Rookies, ×1 against Veterans and online, ×1.4 against Aces. A new hangar starts with what the
-    career on record would have paid (matches before the hangar count) and the two light fighters.
+    career on record would have paid (matches before the hangar count) and the two light fighters, with the A-10C
+    (revision 51) and the An-12 (revision 54).
   - Levels (above) now make a jet available to develop: Sapsan 8,000, Condor 12,000, Yastreb 16,000, Shade
     26,000, Prizrak 28,000, Tempest 32,000 (revisions 52 and 53: the prices swapped with the levels). A developed jet is the pilot's for good.
   - Each time the pilot's jet is shot down (or lost any other way) it takes 34% damage, and the damage a jet still

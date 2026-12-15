@@ -3,12 +3,14 @@ import type { AircraftConfig } from '../../shared/data/aircraft/types.ts';
 import { hasAfterburner } from '../../shared/data/weapons.ts';
 import { DEG } from '../../shared/math/units.ts';
 import type { AircraftView } from '../session/game-session.ts';
+import { importedGear } from './aircraft-meshes.ts';
 import { type AircraftModel, parametricModel } from './aircraft-model.ts';
 import { afterburnerLevel, setAfterburner } from './effects/afterburner.ts';
 import { navLights } from './environment/night-lights.ts';
 import { airframeGear } from './airframes/index.ts';
 import { showStores } from './airframes/stores.ts';
 import { landingGear, setGear } from './landing-gear.ts';
+import { findPropellers, turnPropellers } from './propellers.ts';
 import { ROTODOME_RAD_PER_S } from './sentinel-model.ts';
 import { visibilityScale } from './visibility.ts';
 
@@ -18,6 +20,8 @@ interface Entry {
   gear: Group;
   /** a Sentinel's radar dish (M5) */
   dome: Object3D | null;
+  /** a turboprop's propeller discs (revision 54) */
+  propellers: Object3D[];
 }
 
 /** Other aircraft never look smaller than this (spec §15.4), so a jet 5 km out is a shape, not a pixel. */
@@ -44,7 +48,7 @@ export class SceneSync {
       if (!entry || entry.configId !== v.config.id) {
         if (entry) this.scene.remove(entry.model.root);
         const model = this.build(v.config);
-        const gear = landingGear(v.config.visual, airframeGear(v.config));
+        const gear = landingGear(v.config.visual, airframeGear(v.config) ?? importedGear(v.config.id));
         model.root.add(navLights(v.config.visual), gear);
         // Jets throw shadows on the ground and the runway (revision 46), but not on themselves (it would speckle).
         model.root.traverse((o) => {
@@ -53,7 +57,7 @@ export class SceneSync {
           const mats = Array.isArray(m.material) ? m.material : [m.material];
           m.castShadow = mats.every((mat) => !mat.transparent);
         });
-        entry = { model, configId: v.config.id, gear, dome: model.root.getObjectByName('rotodome') ?? null };
+        entry = { model, configId: v.config.id, gear, dome: model.root.getObjectByName('rotodome') ?? null, propellers: findPropellers(model.root) };
         this.entries.set(v.id, entry);
         this.scene.add(entry.model.root);
       }
@@ -68,6 +72,7 @@ export class SceneSync {
       setGear(entry.gear, v.alive ? v.flight.gear : 0);
       showStores(root, v);
       if (entry.dome) entry.dome.rotation.y = (timeS * ROTODOME_RAD_PER_S) % (Math.PI * 2);
+      turnPropellers(entry.propellers, timeS);
 
       const level = hasAfterburner(v.config.physics) ? afterburnerLevel(v.flight.throttle) : 0;
       for (const flame of entry.model.afterburners) setAfterburner(flame, level, timeS);

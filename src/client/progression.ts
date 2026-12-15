@@ -20,6 +20,8 @@ export const UNLOCK_LEVELS: Readonly<Record<string, number>> = {
   kobchik: 1,
   // The owner's A-10C (revision 51) is the pilot's from the start, to fly it at once.
   warthog: 1,
+  // And the owner's An-12 (revision 54), for Russia.
+  cub: 1,
   // Revision 53 (the owner's order for Russia): MiG-29, Su-30SM, Su-35S, then the Su-57 last.
   sapsan: 2,
   condor: 3,

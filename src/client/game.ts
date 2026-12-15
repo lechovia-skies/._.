@@ -20,7 +20,7 @@ import { WEATHER } from '../shared/world/weather.ts';
 import { DT } from '../shared/world/world.ts';
 import { AudioEngine } from './audio/audio-engine.ts';
 import { explosionGain, missileTone, nearestSources } from './audio/sound-mix.ts';
-import { CAMERA_VIEW_LABELS, CameraRig, type CameraTarget, cloudDeck, nextCameraView } from './camera/camera-rig.ts';
+import { CAMERA_VIEW_LABELS, CameraRig, type CameraTarget, chaseScale, cloudDeck, nextCameraView } from './camera/camera-rig.ts';
 import { cockpitEye, showCockpit } from './render/cockpit.ts';
 import { DeathCam, killcamFov, killcamPosition } from './camera/death-cam.ts';
 import { Hud } from './hud/hud.ts';
@@ -1052,6 +1052,7 @@ export async function startGame(
       if (local.alive) {
         target.position.copy(local.position);
         target.quaternion.copy(local.quaternion);
+        target.scale = chaseScale(local.config.visual);
         target.gLoad = local.flight.gLoad;
         target.mach = local.flight.mach;
         // The afterburner's rumble shakes the view only in a jet that has one (revision 51).
@@ -1079,6 +1080,7 @@ export async function startGame(
     } else if (watched && watched.alive) {
       watchTarget.position.copy(watched.position);
       watchTarget.quaternion.copy(watched.quaternion);
+      watchTarget.scale = chaseScale(watched.config.visual);
       watchTarget.mach = 0;
       watchTarget.gLoad = 1;
       watchTarget.throttle = 0;
@@ -1129,7 +1131,8 @@ export async function startGame(
       let leadDir: Vector3 | null = null;
       let gunAssist = 0;
       const targetRange = targetView ? f.pos.distanceTo(targetView.flight.pos) : Infinity;
-      if (targetView && local.alive && targetRange < LEAD_MARKER_RANGE_M) {
+      // A tail turret (revision 54) is the gunner's: the pilot has no gun to lead with.
+      if (targetView && local.alive && targetRange < LEAD_MARKER_RANGE_M && !local.config.stores.turret) {
         const cannon = CANNONS[local.config.stores.cannon];
         leadDirection(f.pos, f.vel, targetView.flight.pos, targetView.flight.vel, cannon.muzzleSpeedMs, cannon.dragPerM * atmosphere(f.pos.y).sigma, lead);
         leadDir = lead;

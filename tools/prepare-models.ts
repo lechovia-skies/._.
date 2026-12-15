@@ -5,7 +5,8 @@
  *
  * The F-35A and Su-57 models (revision 7) were cut to about 25,000 triangles and 1024 px textures, from about 11 MB to
  * about 0.4 MB each. The A-10C (revision 51) keeps far more: three levels of detail in one file (lod0 for close up,
- * lod1 and lod2 for further out; aircraft-meshes.ts switches between them by distance) and 2048 px textures.
+ * lod1 and lod2 for further out; aircraft-meshes.ts switches between them by distance) and 2048 px textures. The An-12
+ * (revision 54) does the same, and its propeller blades are cut out: the game spins discs in their place.
  *
  * The results in src/client/assets/models/ are committed, so normal builds never need this script. The originals are
  * not committed: put them in models-src/ (ignored by git) or pass their folder. A model whose original is missing
@@ -37,6 +38,26 @@ interface ModelSource {
   lods?: readonly Lod[];
   /** texture size (default TEXTURE_PX) */
   texturePx?: number;
+  /** propeller blades to cut out, in the fitted model (1 long) */
+  cutBlades?: BladeCut;
+  /**
+   * After the fit, move the model up this far (lengths): a transport's tall fin puts its bounding-box centre high
+   * above the fuselage, and the fuselage must sit round the jet's centre with its belly clear of the runway on the
+   * gear (revision 54).
+   */
+  raiseY?: number;
+  /**
+   * Leave out the normal map (revision 54): the An-12's is all but flat (127 ± 4 of 255), and with it the model drew
+   * black in the game.
+   */
+  dropNormalMap?: boolean;
+}
+
+/** Triangles with every corner in this band of z and this range of distance from a hub's axis are a blade's. */
+interface BladeCut {
+  hubs: readonly (readonly [x: number, y: number])[];
+  z: readonly [min: number, max: number];
+  radius: readonly [min: number, max: number];
 }
 
 /**
@@ -59,6 +80,35 @@ const MODELS: Record<string, ModelSource> = {
     ],
     texturePx: 2048,
   },
+  // The An-12 (revision 54): Tripo's file has the nose toward −x and the wings along z. About 139,000 triangles: 60%
+  // close up (it is a big aircraft, seen big), then about an eighth and a thirtieth.
+  cub: {
+    file: 'An12.glb',
+    yawDeg: -90,
+    rollDeg: 0,
+    lods: [
+      { ratio: 0.6, error: 0.0002 },
+      { ratio: 0.12, error: 0.004 },
+      { ratio: 0.03, error: 0.02 },
+    ],
+    texturePx: 2048,
+    // The fin stands 5 m above the fuselage: raised so the fuselage sits round the centre and the belly 1.2 m above
+    // the runway on the gear.
+    raiseY: 0.119,
+    dropNormalMap: true,
+    // The four AI-20 propellers (4.5 m across): blades 0.249–0.262 behind the nose's z of -0.5, out to 0.069 from the
+    // hubs; the spinners (within 0.019) and the cowlings (behind the band) stay.
+    cutBlades: {
+      hubs: [
+        [-0.311, -0.043],
+        [-0.157, -0.051],
+        [0.157, -0.051],
+        [0.311, -0.043],
+      ],
+      z: [-0.267, -0.248],
+      radius: [0.019, 0.075],
+    },
+  },
 };
 
 /** Share of vertices the simplifier keeps (about 25,000 of 200,000+ triangles). */
@@ -77,6 +127,35 @@ function bodyFrame(yawDeg: number, rollDeg: number): mat4 {
   const cy = Math.cos(y), sy = Math.sin(y), cr = Math.cos(r), sr = Math.sin(r);
   // Rz(r) · Ry(y)
   return [cr * cy, sr * cy, -sy, 0, -sr, cr, 0, 0, cr * sy, sr * sy, cy, 0, 0, 0, 0, 1];
+}
+
+/** Removes the propeller blades' triangles from every mesh; returns how many went. */
+function cutBlades(doc: Document, cut: BladeCut): number {
+  const v = [0, 0, 0];
+  let removed = 0;
+  for (const mesh of doc.getRoot().listMeshes()) {
+    for (const prim of mesh.listPrimitives()) {
+      const pos = prim.getAttribute('POSITION');
+      const indices = prim.getIndices();
+      const list = indices?.getArray();
+      if (!pos || !indices || !list) continue;
+      const blade = (i: number): boolean => {
+        pos.getElement(i, v);
+        if (v[2] < cut.z[0] || v[2] > cut.z[1]) return false;
+        return cut.hubs.some(([x, y]) => {
+          const r = Math.hypot(v[0] - x, v[1] - y);
+          return r > cut.radius[0] && r < cut.radius[1];
+        });
+      };
+      const keep: number[] = [];
+      for (let t = 0; t < list.length; t += 3) {
+        if (blade(list[t]) && blade(list[t + 1]) && blade(list[t + 2])) removed++;
+        else keep.push(list[t], list[t + 1], list[t + 2]);
+      }
+      indices.setArray(new Uint32Array(keep));
+    }
+  }
+  return removed;
 }
 
 /** Column-major matrix that moves the bounding-box centre to the origin and scales the length (z) to 1. */
@@ -145,8 +224,16 @@ async function prepare(id: string, m: ModelSource, io: NodeIO): Promise<void> {
   const root = doc.getRoot();
   // Tripo adds KHR_materials_volume (no visible effect without transmission) and FB_ngon_encoding (editor-only).
   for (const ext of root.listExtensionsUsed()) ext.dispose();
+  if (m.dropNormalMap) for (const material of root.listMaterials()) material.setNormalTexture(null);
   for (const mesh of root.listMeshes()) transformMesh(mesh, bodyFrame(m.yawDeg, m.rollDeg));
   let fitTo: Node | Scene = root.listScenes()[0];
+  if (m.cutBlades) {
+    // Cut at full detail, where a blade's triangles are small: simplified, they would join hub to tip. Fitted first,
+    // so the cut's measures apply (the fit below then barely moves anything).
+    const fit = unitLength(fitTo);
+    for (const mesh of root.listMeshes()) transformMesh(mesh, fit);
+    console.log(`${id}: ${cutBlades(doc, m.cutBlades)} propeller blade triangles cut`);
+  }
   if (m.lods) {
     await doc.transform(weld());
     fitTo = buildLods(doc, m.lods);
@@ -155,6 +242,7 @@ async function prepare(id: string, m: ModelSource, io: NodeIO): Promise<void> {
   }
   // Fitted to the closest level, which the others follow.
   const fit = unitLength(fitTo);
+  if (m.raiseY) fit[13] += m.raiseY;
   for (const mesh of root.listMeshes()) transformMesh(mesh, fit);
   const px = m.texturePx ?? TEXTURE_PX;
   await doc.transform(

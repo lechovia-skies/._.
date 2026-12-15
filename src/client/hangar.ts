@@ -11,8 +11,8 @@ import { loadSetting, saveSetting } from './ui/storage.ts';
  * - A jet that is shot down takes damage; enough of it and the jet is grounded until it is repaired, for a share of
  *   its value. Damage the jet brings home counts a little too.
  * - Levels make jets available to develop; developing one costs its development price. The two light fighters (and
- *   since revision 51 the A-10C) are the pilot's from the start, and they can always be repaired: for whatever the
- *   pilot can pay, even nothing.
+ *   since revisions 51 and 54 the A-10C and the An-12) are the pilot's from the start, and they can always be
+ *   repaired: for whatever the pilot can pay, even nothing.
  */
 
 export const CURRENCY = 'CR';
