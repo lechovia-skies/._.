@@ -22,9 +22,9 @@ export const DEVELOPMENT_COSTS: Readonly<Record<string, number>> = {
   yastreb: 8000,
   condor: 12000,
   sapsan: 16000,
-  tempest: 26000,
+  shade: 26000,
   prizrak: 28000,
-  shade: 32000,
+  tempest: 32000,
 };
 
 /** A starting jet's value, for its repairs. */

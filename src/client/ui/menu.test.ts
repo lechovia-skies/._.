@@ -87,7 +87,7 @@ describe('world choice (revision 19)', () => {
 describe('the hangar on the title screen (revision 32)', () => {
   const h = { funds: 9000, owned: ['kestrel', 'kobchik'], wear: { kobchik: 100, kestrel: 34 } };
   it('tags each jet with its state', () => {
-    expect(jetBadge(h, 'tempest', 1)).toMatchObject({ badge: '🔒 Lv 5', disabled: true });
+    expect(jetBadge(h, 'tempest', 1)).toMatchObject({ badge: '🔒 Lv 7', disabled: true });
     expect(jetBadge(h, 'yastreb', 2)).toMatchObject({ badge: 'CR 8,000', disabled: false });
     expect(jetBadge(h, 'kobchik', 1)).toMatchObject({ badge: 'Grounded', disabled: false });
     expect(jetBadge(h, 'kestrel', 1)).toMatchObject({ badge: '66%', disabled: false });

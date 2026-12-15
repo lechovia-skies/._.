@@ -23,9 +23,10 @@ export const UNLOCK_LEVELS: Readonly<Record<string, number>> = {
   yastreb: 2,
   condor: 3,
   sapsan: 4,
-  tempest: 5,
+  // Revision 52 (the owner's order for the USA): F-16C, F-15C, F-35A, then the F-22A last.
+  shade: 5,
   prizrak: 6,
-  shade: 7,
+  tempest: 7,
 };
 
 /** What one match earns. */

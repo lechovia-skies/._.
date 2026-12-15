@@ -1,4 +1,4 @@
-# Lechovia Skies — Design Spec (revision 51)
+# Lechovia Skies — Design Spec (revision 52)
 
 - **Date:** 2026-09-29
 - **Status:** Approved.
@@ -191,6 +191,8 @@
   - Revision 51 (2026-12-11): the owner sent a 3D model of the A-10 and asked for it in the game (§9.5). The A-10C
     Thunderbolt II joins the USA side as a flyable attack jet, open from the start: the GAU-8/A gun, two AIM-9M, no
     afterburner, armour. Its model keeps the owner's full detail, with lighter copies for distance (§15.4).
+  - Revision 52 (2026-12-15): at the owner's request the USA fighters open in the order F-16C, F-15C, F-35A, F-22A
+    (§15.5): the F-35A (Shade) now opens at level 5 for 26,000 CR and the F-22A (Tempest) at level 7 for 32,000.
 - **Owner:** Hiroto Matsui
 - **Title:** Lechovia Skies (`lechovia-skies`); the working title until revision 19 was Contested Skies.
 
@@ -1855,7 +1857,9 @@ chase views at other distances. There is no free camera.
 - **Pilot levels (revision 26, `progression.ts`):** experience comes from the career records, so earlier matches count:
   100 per finished match, +150 for a win, +50 for a draw, +50 per kill and +100 per Sentinel. Level n needs
   100 · (n² − 1) XP (300, 800, 1,500, 2,400, 3,500, 4,800 …). The jets open from level 1: Kestrel and Kobchik; then
-  Yastreb (2), Condor (3), Sapsan (4), Tempest (5), Prizrak (6) and Shade (7). The title screen shows the level, a bar
+  Yastreb (2), Condor (3), Sapsan (4), Shade (5), Prizrak (6) and Tempest (7) (revision 52, the owner's order for the
+  USA: F-16C, F-15C, F-35A, F-22A; until then the Tempest opened at 5 and the Shade at 7). The A-10C (revision 51)
+  is open from level 1. The title screen shows the level, a bar
   to the next one and the next jet; locked jets are dimmed with a `🔒 LV n` tag and cannot be chosen, and a saved jet
   still locked falls back to an open one. The end screen lists the XP a match earned, a level up and any jet it
   opened. A campaign mission still lends its own jet, and the in-match jet change offers the open jets and the one
@@ -1864,8 +1868,8 @@ chase views at other distances. There is no free camera.
   - Credits (CR) per finished match: 400, +2,000 for a win, +800 for a draw, +1,000 per kill, +2,500 per Sentinel;
     ×0.75 against Rookies, ×1 against Veterans and online, ×1.4 against Aces. A new hangar starts with what the
     career on record would have paid (matches before the hangar count) and the two light fighters.
-  - Levels (above) now make a jet available to develop: Yastreb 8,000, Condor 12,000, Sapsan 16,000, Tempest
-    26,000, Prizrak 28,000, Shade 32,000. A developed jet is the pilot's for good.
+  - Levels (above) now make a jet available to develop: Yastreb 8,000, Condor 12,000, Sapsan 16,000, Shade
+    26,000, Prizrak 28,000, Tempest 32,000 (revision 52; the Tempest and Shade prices swapped with their levels). A developed jet is the pilot's for good.
   - Each time the pilot's jet is shot down (or lost any other way) it takes 34% damage, and the damage a jet still
     carries at the end of a match adds up to 20% more; at 100% the jet is grounded and cannot fly until repaired. A
     repair costs 25% of the jet's value for 100% (the starters count as 6,000), as far as the funds go; a starting jet

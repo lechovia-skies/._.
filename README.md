@@ -46,7 +46,7 @@ on 2026-10-08 without any server: the game still runs entirely in the browser.
 - **Money and the hangar** (2026-10-16): matches pay credits (CR): 1,000 per kill, 2,500 per Sentinel, 2,000 for a
   win, more against Aces and less against Rookies. Each time your jet is shot down it takes damage; after three times
   it is grounded until you repair it (the *Repair* button under the jets on the title screen). Levels now make jets
-  available to *develop*, which costs credits (Su-35S 8,000 up to F-35A 32,000). You start with the F-16C and the
+  available to *develop*, which costs credits (Su-35S 8,000 up to F-22A 32,000). You start with the F-16C and the
   MiG-29 and the credits your earlier matches would have paid; the two starters can always be repaired, even with no
   money.
 - **Play** (2026-10-19): the title screen is your jet and a big **PLAY**. PLAY asks *Solo* or *Multiplayer*, then
@@ -120,7 +120,8 @@ on 2026-10-08 without any server: the game still runs entirely in the browser.
   farmhouses, barns and a white church; in the mountains they are timber with a wooden church. Windows light up at
   night.
 - **Levels** (2026-10-07): every match earns experience (more for a win, each kill and Sentinel), and levels open the
-  jets one at a time: F-16C and MiG-29 from the start, F-35A at level 7. Matches already on record count.
+  jets one at a time: F-16C and MiG-29 from the start; on the USA side then the F-15C (level 3), F-35A (level 5)
+  and F-22A (level 7, since 2026-12-15). Matches already on record count.
 - **Take off together** (2026-10-07): with a runway start, the AI pilots start on their runways and take off with you.
 - **Fullscreen** (2026-10-07; 2026-10-13: one click on the button in the bottom-right corner of every screen; also in
   the pause menu). The map (M) shows N, E,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listAircraft } from '../shared/data/aircraft/registry.ts';
+import { listAircraft, listFighters } from '../shared/data/aircraft/registry.ts';
 import { type Career, emptyCareer } from './career.ts';
 import { careerXp, isUnlocked, levelForXp, levelProgress, matchXp, nextUnlock, progressionLines, UNLOCK_LEVELS, unlockedJets, xpForLevel } from './progression.ts';
 
@@ -37,6 +37,9 @@ describe('pilot levels (revision 26)', () => {
     expect(levels).toEqual([2, 3, 4, 5, 6, 7]);
     expect(nextUnlock(1)).toEqual({ aircraftId: 'yastreb', name: 'Su-35S', level: 2 });
     expect(nextUnlock(7)).toBeNull();
+    // Revision 52, the owner's order for the USA fighters: F-16C, F-15C, F-35A, F-22A.
+    const usa = listFighters('usa').sort((x, y) => UNLOCK_LEVELS[x.id] - UNLOCK_LEVELS[y.id]);
+    expect(usa.map((a) => a.name)).toEqual(['F-16C', 'F-15C', 'F-35A', 'F-22A']);
   });
 
   it('tells the end screen what the match earned, a level up and the jet it opened', () => {
