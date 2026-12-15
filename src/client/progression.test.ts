@@ -29,17 +29,20 @@ describe('pilot levels (revision 26)', () => {
     expect(unlockedJets(1).sort()).toEqual(['kestrel', 'kobchik', 'warthog']);
     expect(unlockedJets(1, 'usa')).toEqual(['kestrel', 'warthog']);
     expect(unlockedJets(1, 'russia')).toEqual(['kobchik']);
-    expect(isUnlocked('yastreb', 1)).toBe(false);
-    expect(isUnlocked('yastreb', 2)).toBe(true);
+    expect(isUnlocked('sapsan', 1)).toBe(false);
+    expect(isUnlocked('sapsan', 2)).toBe(true);
     expect(unlockedJets(7)).toHaveLength(listAircraft().length);
     // One new jet per level from 2 to 7.
     const levels = Object.values(UNLOCK_LEVELS).filter((l) => l > 1).sort();
     expect(levels).toEqual([2, 3, 4, 5, 6, 7]);
-    expect(nextUnlock(1)).toEqual({ aircraftId: 'yastreb', name: 'Su-35S', level: 2 });
+    expect(nextUnlock(1)).toEqual({ aircraftId: 'sapsan', name: 'Su-30SM', level: 2 });
     expect(nextUnlock(7)).toBeNull();
     // Revision 52, the owner's order for the USA fighters: F-16C, F-15C, F-35A, F-22A.
     const usa = listFighters('usa').sort((x, y) => UNLOCK_LEVELS[x.id] - UNLOCK_LEVELS[y.id]);
     expect(usa.map((a) => a.name)).toEqual(['F-16C', 'F-15C', 'F-35A', 'F-22A']);
+    // Revision 53, the owner's order for Russia: MiG-29, Su-30SM, Su-35S, Su-57.
+    const russia = listFighters('russia').sort((x, y) => UNLOCK_LEVELS[x.id] - UNLOCK_LEVELS[y.id]);
+    expect(russia.map((a) => a.name)).toEqual(['MiG-29', 'Su-30SM', 'Su-35S', 'Su-57']);
   });
 
   it('tells the end screen what the match earned, a level up and the jet it opened', () => {
@@ -47,7 +50,7 @@ describe('pilot levels (revision 26)', () => {
     const after = career({ matches: 2, wins: 1, kills: 4 });
     expect(careerXp(before)).toBe(200);
     expect(careerXp(after)).toBe(550);
-    expect(progressionLines(before, after)).toEqual(['+350 XP · Level 2 (550 / 800 XP)', 'Level up · Level 2', 'New jet to develop · Su-35S (CR 8,000)']);
+    expect(progressionLines(before, after)).toEqual(['+350 XP · Level 2 (550 / 800 XP)', 'Level up · Level 2', 'New jet to develop · Su-30SM (CR 8,000)']);
     expect(progressionLines(after, career({ matches: 3, wins: 1, kills: 4 }))).toEqual(['+100 XP · Level 2 (650 / 800 XP)']);
   });
 });

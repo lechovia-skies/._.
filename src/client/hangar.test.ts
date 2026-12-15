@@ -41,15 +41,15 @@ describe('hangar (revision 32)', () => {
 
   it('opens a jet for development at its level, and develops it for its price', () => {
     const h = hangar({ funds: 10000 });
-    expect(jetState(h, 'yastreb', 1)).toEqual({ kind: 'locked', level: 2 });
-    expect(jetState(h, 'yastreb', 2)).toEqual({ kind: 'develop', cost: 8000, affordable: true });
+    expect(jetState(h, 'sapsan', 1)).toEqual({ kind: 'locked', level: 2 });
+    expect(jetState(h, 'sapsan', 2)).toEqual({ kind: 'develop', cost: 8000, affordable: true });
     expect(jetState(h, 'condor', 3)).toEqual({ kind: 'develop', cost: 12000, affordable: false });
     expect(develop(h, 'condor', 3)).toBe(h);
-    expect(develop(h, 'yastreb', 1)).toBe(h);
-    const after = develop(h, 'yastreb', 2);
+    expect(develop(h, 'sapsan', 1)).toBe(h);
+    const after = develop(h, 'sapsan', 2);
     expect(after.funds).toBe(2000);
-    expect(canFly(after, 'yastreb')).toBe(true);
-    expect(jetState(after, 'yastreb', 2)).toEqual({ kind: 'ready', wear: 0, repair: 0 });
+    expect(canFly(after, 'sapsan')).toBe(true);
+    expect(jetState(after, 'sapsan', 2)).toEqual({ kind: 'ready', wear: 0, repair: 0 });
   });
 
   it('pays for the match, better against better pilots', () => {

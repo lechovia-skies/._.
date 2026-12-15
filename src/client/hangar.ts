@@ -19,9 +19,9 @@ export const CURRENCY = 'CR';
 
 /** What it costs to develop each jet once its level is reached; the starting jets are free. */
 export const DEVELOPMENT_COSTS: Readonly<Record<string, number>> = {
-  yastreb: 8000,
+  sapsan: 8000,
   condor: 12000,
-  sapsan: 16000,
+  yastreb: 16000,
   shade: 26000,
   prizrak: 28000,
   tempest: 32000,
